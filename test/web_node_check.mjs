@@ -12,3 +12,5 @@ if (result.rows.length !== 2 || result.rows[0][0] !== "Inception" || result.rows
 const ranks = JSON.parse(runtime.run(["moongraph-web-v1", "algo", "pagerank", "20"]).stdout);
 if (ranks.ranks.length !== 4) throw new Error("WASM PageRank contract failed");
 console.log("moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed");
+await import("./web_v2_node_check.mjs");
+await import("./web_ui_core_check.mjs");

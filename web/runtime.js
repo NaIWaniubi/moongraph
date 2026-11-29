@@ -24,6 +24,20 @@ export function createRuntime(module) {
         __moonbit_sys_unstable: {
           exit(code) { state.exitCode = code; throw { __moongraph_exit: code }; },
         },
+        __moonbit_time_unstable: {
+          instant_now() {
+            const started = typeof performance !== "undefined"
+              ? performance.now()
+              : Number(process.hrtime.bigint()) / 1_000_000;
+            return { started };
+          },
+          instant_elapsed_as_secs_f64(handle) {
+            const now = typeof performance !== "undefined"
+              ? performance.now()
+              : Number(process.hrtime.bigint()) / 1_000_000;
+            return (now - handle.started) / 1000;
+          },
+        },
         __moonbit_fs_unstable: {
           begin_create_string() { return { chars: [] }; },
           string_append_char(handle, ch) { handle.chars.push(ch); },

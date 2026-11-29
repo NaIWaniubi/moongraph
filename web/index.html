@@ -3,59 +3,238 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MoonGraph — Cypher 图查询工作台</title>
-  <style>
-    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:32px;font:16px/1.6 system-ui,sans-serif;background:#08111f;color:#e8eefc}main{max-width:1040px;margin:auto}h1{margin:8px 0}.badge{color:#71e2bd;font-size:14px;letter-spacing:.04em}.card{margin-top:24px;padding:22px;border:1px solid #36507f;border-radius:16px;background:#111a30}label{display:block;margin:8px 0;color:#b9c8e8}input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #36507f;background:#0b1224;color:#e8eefc}input{width:100%;margin:6px 0 12px}button{background:#6c8cff;color:#07102a;border:0;font-weight:700;cursor:pointer;margin-right:8px}pre{white-space:pre-wrap;color:#a9bce0;max-height:300px;overflow:auto}svg{width:100%;height:360px;background:#0b1224;border-radius:12px}.hint{color:#8fa4c9;font-size:14px}line{stroke:#5473aa;stroke-width:2}circle{stroke:#8fb0ff;stroke-width:2;fill:#17264a}text{fill:#e8eefc;font-size:13px;text-anchor:middle;dominant-baseline:middle}
-  </style>
+  <meta name="description" content="MoonGraph 交互式 Cypher 查询工作台：CSV 导入、SVG 图探索、执行计划、结果高亮与图算法，全部由 MoonBit WASM 核心计算。">
+  <title>MoonGraph · 交互式 Cypher 查询工作台</title>
+  <link rel="stylesheet" href="./styles.css">
 </head>
-<body><main>
-  <span class="badge">纯 MoonBit · 属性图 · Cypher 子集 · PageRank</span>
-  <h1>MoonGraph 图查询工作台</h1>
-  <p>示例图包含 User 与 Movie 节点、RATED 关系。查询在 MoonBit WASM 核心中解析并执行。</p>
-  <div class="card">
-    <svg id="graph" viewBox="0 0 900 360" aria-label="示例图"></svg>
-    <label for="query">Cypher 查询</label>
-    <input id="query" value="MATCH (u:User)-[r:RATED]->(m:Movie) WHERE r.rating >= 4 RETURN m.title AS title, r.rating AS rating ORDER BY title ASC" spellcheck="false">
-    <button id="run">执行查询</button>
-    <button id="rank">PageRank</button>
-    <pre id="output">ready</pre>
-    <p class="hint">支持 MATCH/WHERE/RETURN/ORDER BY/LIMIT、聚合、可变长路径与索引规划。</p>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="7" r="2.4" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="18" r="2.4" stroke="currentColor" stroke-width="1.7"/><path d="m7.7 8.6 3.1 6.9M17.6 8.1l-4.2 7.4M8.4 6.8l7.2-.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">MoonGraph</div>
+          <div class="brand-sub">Cypher Graph Workbench / 纯 MoonBit 核心</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="status-pill" id="coreStatus" data-kind="pending" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="coreStatusText">WASM 核心待验证</span>
+        </div>
+        <button class="secondary-btn" id="loadSampleTop" type="button">载入电影示例</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="pageTitle">
+      <div>
+        <div class="eyebrow">Pure MoonBit · Browser Native · Zero Upload</div>
+        <h1 id="pageTitle">把属性图，<br><span>变成可探索的查询宇宙。</span></h1>
+        <p>导入 CSV，编写 Cypher，观察真实执行计划，并把每一行结果映射回图中。解析、规划、执行与算法全部在 MoonBit WASM 核心完成，文件不离开你的设备。</p>
+      </div>
+      <div class="hero-stats" aria-label="当前图统计">
+        <div class="stat"><span class="stat-value" id="statNodes">0</span><span class="stat-label">节点</span></div>
+        <div class="stat"><span class="stat-value" id="statEdges">0</span><span class="stat-label">关系</span></div>
+        <div class="stat"><span class="stat-value" id="statLabels">0</span><span class="stat-label">标签类型</span></div>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <aside class="panel source-panel" aria-labelledby="sourceTitle">
+        <div class="panel-head">
+          <div class="panel-title" id="sourceTitle"><span class="panel-index">01</span> 数据源</div>
+          <span class="soft-pill">本地内存</span>
+        </div>
+        <div class="panel-body">
+          <div class="fixture-list">
+            <button class="fixture-card active" id="fixtureMovies" type="button">
+              <span class="fixture-top"><span class="fixture-name">电影评分</span><span class="tag tag-cyan">4 节点</span></span>
+              <span class="fixture-desc">User → RATED → Movie，适合计划与高亮演示</span>
+            </button>
+            <button class="fixture-card" id="fixtureUsers" type="button">
+              <span class="fixture-top"><span class="fixture-name">用户关注</span><span class="tag tag-violet">JSON 图</span></span>
+              <span class="fixture-desc">KNOWS 关系与弱连通分量</span>
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入节点 CSV 与关系 CSV 文件">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>导入两个 CSV 文件</strong>
+            <span>节点：id, labels, propsJSON<br>关系：id, from, to, kind, propsJSON</span>
+          </div>
+          <input class="file-input" id="nodesFile" type="file" accept=".csv,text/csv" aria-label="选择节点 CSV 文件">
+          <input class="file-input" id="edgesFile" type="file" accept=".csv,text/csv" aria-label="选择关系 CSV 文件">
+          <div class="file-row">
+            <label class="file-label" for="nodesFile"><span>节点 CSV</span><span class="file-name" id="nodesFileName">未选择</span></label>
+            <label class="file-label" for="edgesFile"><span>关系 CSV</span><span class="file-name" id="edgesFileName">未选择</span></label>
+          </div>
+          <button class="primary-btn" id="importCsv" type="button">解析 CSV 并构建图</button>
+          <div class="privacy-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12v10H6V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span>CSV 仅通过 File API 读入内存，由 MoonBit 核心解析；不会上传到服务器。</span>
+          </div>
+          <div id="importWarnings" class="warning-box" hidden></div>
+        </div>
+      </aside>
+
+      <section class="panel graph-panel" aria-labelledby="graphTitle">
+        <div class="panel-head">
+          <div class="panel-title" id="graphTitle"><span class="panel-index">02</span> 关系图探索器</div>
+          <div class="graph-toolbar" aria-label="图画布控制">
+            <button class="ghost-btn" id="zoomOut" type="button" aria-label="缩小">−</button>
+            <button class="ghost-btn" id="zoomReset" type="button">适配</button>
+            <button class="ghost-btn" id="zoomIn" type="button" aria-label="放大">＋</button>
+          </div>
+        </div>
+        <div class="graph-stage" id="graphStage">
+          <svg id="graphSvg" viewBox="0 0 900 520" role="group" aria-roledescription="交互式关系图" aria-label="属性图关系画布，可选择并拖动节点">
+            <defs>
+              <pattern id="gridPattern" width="36" height="36" patternUnits="userSpaceOnUse">
+                <path class="graph-grid" d="M 36 0 L 0 0 0 36" fill="none"></path>
+              </pattern>
+              <marker id="arrowHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#5975a8"></path>
+              </marker>
+              <marker id="arrowHeadActive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#63e6d2"></path>
+              </marker>
+            </defs>
+            <rect width="900" height="520" fill="url(#gridPattern)"></rect>
+            <g id="graphViewport"></g>
+          </svg>
+          <div class="graph-empty" id="graphEmpty" hidden>当前图没有节点。请载入示例或导入 CSV。</div>
+        </div>
+        <div class="graph-legend" aria-label="图图例">
+          <span class="legend-item"><span class="legend-dot user"></span>User</span>
+          <span class="legend-item"><span class="legend-dot movie"></span>Movie</span>
+          <span class="legend-item"><span class="legend-dot"></span>其他</span>
+          <span class="legend-item"><span class="legend-dot highlight"></span>查询高亮</span>
+          <span class="graph-root-label mono" id="graphRootLabel">source: —</span>
+        </div>
+        <div class="inspector" aria-live="polite">
+          <div class="inspector-title"><strong id="inspectorTitle">节点检查器</strong><span class="soft-pill" id="inspectorBadge">等待选择</span></div>
+          <div id="inspectorContent" class="muted small">点击图中的节点查看属性；拖动节点调整布局，滚轮或按钮缩放。</div>
+        </div>
+      </section>
+
+      <div class="query-panel">
+        <section class="panel" aria-labelledby="queryTitle">
+          <div class="panel-head">
+            <div class="panel-title" id="queryTitle"><span class="panel-index">03</span> Cypher 查询</div>
+            <span class="soft-pill">MoonBit 解析 / 执行</span>
+          </div>
+          <div class="panel-body">
+            <div class="error-box" id="queryError" role="alert"></div>
+            <div class="preset-row" aria-label="预置查询">
+              <button class="preset-btn active" type="button" data-preset="movies">电影评分</button>
+              <button class="preset-btn" type="button" data-preset="users">用户关系</button>
+              <button class="preset-btn" type="button" data-preset="path">路径查询</button>
+            </div>
+            <label class="field-label" for="cypherEditor">查询编辑器</label>
+            <div class="editor-wrap">
+              <textarea id="cypherEditor" spellcheck="false" aria-describedby="editorHint">MATCH (u:User)-[r:RATED]->(m:Movie)
+WHERE r.rating >= 4
+RETURN id(u) AS user_node_id,
+       id(r) AS edge_id,
+       id(m) AS movie_node_id,
+       m.title AS title,
+       r.rating AS rating
+ORDER BY title ASC</textarea>
+              <span class="editor-hint" id="editorHint">Ctrl / ⌘ + Enter 执行</span>
+            </div>
+            <div class="query-actions">
+              <button class="primary-btn" id="runQuery" type="button">执行查询</button>
+              <span class="keyboard-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="planTitle">
+          <div class="panel-head">
+            <div class="panel-title" id="planTitle"><span class="panel-index">04</span> 执行计划</div>
+            <span class="soft-pill" id="planStatus">等待查询</span>
+          </div>
+          <div class="panel-body">
+            <div class="plan-metrics">
+              <div class="plan-metric"><span>估计行数</span><strong id="planRows">—</strong></div>
+              <div class="plan-metric"><span>索引</span><strong id="planIndex">—</strong></div>
+              <div class="plan-metric"><span>核心耗时</span><strong id="planElapsed">—</strong></div>
+            </div>
+            <ol class="plan-steps" id="planSteps"><li>执行查询后显示 MoonBit QueryPlan 步骤</li></ol>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="resultsTitle">
+          <div class="panel-head">
+            <div class="panel-title" id="resultsTitle"><span class="panel-index">05</span> 查询结果</div>
+            <span class="results-count" id="resultsCount">0 行</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap" id="resultsWrap" hidden>
+              <table>
+                <thead id="resultsHead"></thead>
+                <tbody id="resultsBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="resultsEmpty">尚未执行查询。</div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="algoTitle">
+          <div class="panel-head">
+            <div class="panel-title" id="algoTitle"><span class="panel-index">06</span> 图算法</div>
+            <span class="soft-pill">真实核心结果</span>
+          </div>
+          <div class="panel-body">
+            <div class="error-box" id="algoError" role="alert"></div>
+            <div class="algo-grid">
+              <div class="wide">
+                <label class="field-label" for="algoName">算法</label>
+                <select id="algoName">
+                  <option value="pagerank">PageRank</option>
+                  <option value="bfs">广度优先 BFS</option>
+                  <option value="dfs">深度优先 DFS</option>
+                  <option value="shortest">最短路径</option>
+                  <option value="components">弱连通分量</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="algoStart">起点 ID</label>
+                <input id="algoStart" type="number" value="1" step="1">
+              </div>
+              <div>
+                <label class="field-label" for="algoGoal">终点 ID</label>
+                <input id="algoGoal" type="number" value="4" step="1">
+              </div>
+              <div>
+                <label class="field-label" for="algoIterations">迭代次数</label>
+                <input id="algoIterations" type="number" value="30" min="0" max="1000" step="1">
+              </div>
+              <div>
+                <label class="field-label" for="algoDamping">阻尼系数</label>
+                <input id="algoDamping" type="number" value="0.85" min="0" max="1" step="0.05">
+              </div>
+            </div>
+            <div class="algo-actions">
+              <button class="secondary-btn" id="runAlgo" type="button">运行算法</button>
+              <button class="ghost-btn" id="clearHighlight" type="button">清除高亮</button>
+            </div>
+            <pre class="raw-output" id="algoOutput" hidden></pre>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div><strong>MoonGraph</strong> · 交互式 Cypher 图查询工作台</div>
+      <div>CSV / JSON 导入 · QueryPlan · 行级高亮 · BFS / DFS / 最短路 / 连通分量 / PageRank</div>
+    </footer>
   </div>
-</main>
-<script type="module">
-  import { createRuntime } from "./runtime.js";
-  const module = await WebAssembly.compile(await (await fetch("./main.wasm")).arrayBuffer());
-  const runtime = createRuntime(module);
-  const output = document.querySelector("#output");
-  const graph = JSON.parse(runtime.run(["moongraph-web-v1", "graph"]).stdout);
-  const svg = document.querySelector("#graph");
-  const positions = new Map(graph.nodes.map((node, i) => {
-    const angle = (i / graph.nodes.length) * Math.PI * 2 - Math.PI / 2;
-    return [String(node.id), { x: 450 + Math.cos(angle) * 260, y: 180 + Math.sin(angle) * 120, node }];
-  }));
-  for (const edge of graph.edges) {
-    const from = positions.get(String(edge.from));
-    const to = positions.get(String(edge.to));
-    if (!from || !to) continue;
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", from.x); line.setAttribute("y1", from.y);
-    line.setAttribute("x2", to.x); line.setAttribute("y2", to.y);
-    svg.appendChild(line);
-  }
-  for (const { x, y, node } of positions.values()) {
-    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circle.setAttribute("cx", x); circle.setAttribute("cy", y); circle.setAttribute("r", 28);
-    svg.appendChild(circle);
-    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    text.setAttribute("x", x); text.setAttribute("y", y);
-    text.textContent = node.title || node.name;
-    svg.appendChild(text);
-  }
-  document.querySelector("#run").addEventListener("click", () => {
-    output.textContent = runtime.run(["moongraph-web-v1", "query", document.querySelector("#query").value]).stdout;
-  });
-  document.querySelector("#rank").addEventListener("click", () => {
-    output.textContent = runtime.run(["moongraph-web-v1", "algo", "pagerank", "30"]).stdout;
-  });
-</script>
-</body></html>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

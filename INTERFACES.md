@@ -1,4 +1,4 @@
-# MoonGraph 接口契约（v1）
+# MoonGraph 接口契约（v1 + Web v2）
 
 ## 图模型（`@moongraph.core`）
 
@@ -85,7 +85,23 @@ moongraph bench --nodes 100000 --edges 1000000
 
 CSV 节点：`id,labels,propsJSON`；边：`id,from,to,kind,propsJSON`。labels 用 `|` 分隔。
 
+## 图导入（`@moongraph.importer`）
+
+```mbt
+pub(all) struct ImportResult {
+  graph : @core.Graph
+  errors : Array[String]
+}
+
+pub fn import_graph_csv(nodes_text : String, edges_text : String) -> ImportResult
+pub fn import_graph_json(text : String) -> ImportResult
+```
+
+CSV 格式与 CLI 一致：节点 `id,labels,propsJSON`，关系 `id,from,to,kind,propsJSON`，labels 用 `|` 分隔。JSON 图为 `{ "nodes": [...], "edges": [...] }`，节点/关系均支持 `props` 对象。导入逐行收集错误，保留有效节点与边；重复 ID、缺失端点、非法 JSON 和非法属性都会写入 `errors`。
+
 ## WASM
+
+旧协议保持兼容：
 
 ```text
 ["moongraph-web-v1", "graph"]
@@ -93,4 +109,45 @@ CSV 节点：`id,labels,propsJSON`；边：`id,from,to,kind,propsJSON`。labels 
 ["moongraph-web-v1", "algo", name, args]
 ```
 
-浏览器展示 SVG 图布局与 JSON 查询结果，不实现计算语义。
+v2 协议：
+
+```text
+["moongraph-web-v2", "graph"]
+["moongraph-web-v2", "import-csv", NODES_CSV, EDGES_CSV]
+["moongraph-web-v2", "import-csv", GRAPH_JSON]
+["moongraph-web-v2", "import-json", GRAPH_JSON]
+["moongraph-web-v2", "query", GRAPH_JSON, CYPHER]
+["moongraph-web-v2", "algo", GRAPH_JSON, NAME, ARGS_JSON]
+```
+
+图导入/`graph` 返回：
+
+```json
+{
+  "protocol": "moongraph-web-v2",
+  "command": "import-csv",
+  "nodes": [{"id":"1","labels":["User"],"props":{"name":"Alice"},"name":"Alice","title":""}],
+  "edges": [{"id":"1","from":"1","to":"3","kind":"RATED","props":{"rating":5}}],
+  "counts": {"nodes": 1, "edges": 1},
+  "errors": []
+}
+```
+
+`query` 返回 `columns`、`rows`，以及核心 `QueryPlan`：
+
+```json
+{
+  "protocol": "moongraph-web-v2",
+  "command": "query",
+  "columns": ["title"],
+  "rows": [["Matrix"]],
+  "plan": {"steps":["INDEX_SEEK Movie","EXPAND_OUTGOING","FILTER_WHERE","PROJECT_RETURN","ORDER_BY","LIMIT"],"estimated_rows":1,"index_used":true},
+  "elapsed_us": 12,
+  "highlight": {"node_ids":["3"],"edge_ids":[]},
+  "row_highlights": [{"node_ids":["3"],"edge_ids":[]}]
+}
+```
+
+`algo` 的 `NAME` 支持 `pagerank`、`bfs`、`dfs`、`shortest`、`components`；`ARGS_JSON` 分别为 `{"iterations":30,"damping":0.85}`、`{"start":1}`、`{"start":1}`、`{"start":1,"goal":4}`、`{}`。返回 `name`、真实 `result`、`elapsed_us` 与 `highlight`。
+
+浏览器只负责 File API、SVG 渲染和交互；CSV 图语义、Cypher 解析/计划/执行与算法均在 MoonBit WASM 核心完成。

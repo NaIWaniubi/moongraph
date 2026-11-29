@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "MoonBitNine/moongraph/src/importer"
+
+import {
+  "MoonBitNine/moongraph/src/core",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn import_graph_csv(String, String) -> ImportResult
+
+pub fn import_graph_json(String) -> ImportResult
+
+// Errors
+pub(all) suberror ImportError {
+  Invalid(String)
+} derive(Eq, @debug.Debug)
+pub fn ImportError::equal(Self, Self) -> Bool
+pub fn ImportError::not_equal(Self, Self) -> Bool
+pub fn ImportError::output(Self, &Logger) -> Unit
+pub fn ImportError::to_repr(Self) -> @debug.Repr
+pub fn ImportError::to_string(Self) -> String
+pub impl Show for ImportError
+
+// Types and methods
+pub(all) struct ImportResult {
+  graph : @core.Graph
+  errors : Array[String]
+} derive(@debug.Debug)
+pub fn ImportResult::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

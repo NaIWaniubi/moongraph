@@ -24,19 +24,43 @@ $bin bench --nodes 100000 --edges 1000000
 
 CLI 输出 JSON；协议或文件错误退出码为 2。
 
-## 浏览器演示
+## 浏览器工作台
 
 ```bash
 bash web/build.sh
-cd web
-python -m http.server 8080
+node web/serve.mjs 8080
 ```
 
-打开 `http://127.0.0.1:8080`，页面展示 User/Movie 示例图，可执行 Cypher 查询与 PageRank。查询与算法均在 MoonBit WASM 核心中运行。
+打开 `http://127.0.0.1:8080`。中文响应式工作台支持：
+
+- SVG 节点选择、检查器、拖拽布局、滚轮/按钮缩放与查询高亮。
+- 节点/关系 CSV 文件导入，错误行报告且保留有效数据。
+- Cypher 编辑器、电影/用户/路径预置查询、MoonBit QueryPlan 与耗时。
+- 结果表行级“定位”，把节点/边 ID 映射回图中。
+- BFS、DFS、最短路径、弱连通分量与 PageRank。
+- 键盘焦点、`prefers-reduced-motion`、移动端单列布局，无外部 CDN。
+
+所有 CSV 图语义、Cypher 解析/计划/执行和算法均在 MoonBit WASM 核心中完成；浏览器只负责文件读取、渲染和交互。
 
 ```bash
 node test/web_node_check.mjs
+# 或分包运行
+node test/web_v2_node_check.mjs
+node test/web_ui_core_check.mjs
 ```
+
+## Web 协议 v2
+
+```text
+["moongraph-web-v2", "graph"]
+["moongraph-web-v2", "import-csv", NODES_CSV, EDGES_CSV]
+["moongraph-web-v2", "import-csv", GRAPH_JSON]
+["moongraph-web-v2", "import-json", GRAPH_JSON]
+["moongraph-web-v2", "query", GRAPH_JSON, CYPHER]
+["moongraph-web-v2", "algo", GRAPH_JSON, NAME, ARGS_JSON]
+```
+
+`query` 返回 `columns`、`rows`、`plan.steps`、`plan.estimated_rows`、`plan.index_used`、`elapsed_us`、汇总 `highlight` 与逐行 `row_highlights`。`algo` 支持 `pagerank`、`bfs`、`dfs`、`shortest`、`components`，返回真实 `result` 与高亮节点。旧 `moongraph-web-v1` 的 `graph/query/algo` 命令保持兼容。
 
 ## 已实现
 
@@ -45,7 +69,7 @@ node test/web_node_check.mjs
 - Cypher：MATCH 节点/关系模式、属性 map、WHERE 比较/逻辑、RETURN 别名、COUNT/SUM/AVG/MIN/MAX、ORDER BY、LIMIT、可变长路径 `*1..3`。
 - 可解释计划：label/property index seek 与全扫选择、估计行数。
 - BFS、DFS、最短路径、弱连通分量、PageRank。
-- CSV 导入、native CLI、WASM SVG 图可视化、NetworkX 对拍。
+- CSV/JSON 图导入、native CLI、WASM SVG 交互工作台、NetworkX 对拍。
 
 ## 验证
 
@@ -63,6 +87,8 @@ node test/web_node_check.mjs
 python3 -I scripts/crosscheck.py
 node test/web_node_check.mjs
 ```
+
+主线程已完成 MoonBit check/test/native/WASM 与 Node smoke：v2 契约 14/14、UI 核心 5/5 全部通过；真实浏览器查询、计划与图中定位也通过。红绿历史见 `submission/EVIDENCE.md`。
 
 ## 边界
 

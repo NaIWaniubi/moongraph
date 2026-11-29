@@ -1,3 +1,8 @@
 {
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node ../test/web_node_check.mjs",
+    "test:v2": "node ../test/web_v2_node_check.mjs",
+    "test:ui": "node ../test/web_ui_core_check.mjs"
+  }
 }

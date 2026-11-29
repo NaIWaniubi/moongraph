@@ -1,0 +1,14 @@
+{
+  "nodes": 4,
+  "edges": 3,
+  "query_rows": 2,
+  "plan_steps": 6,
+  "highlighted_nodes": 3,
+  "mobile_overflow_px": 0,
+  "console_errors": [],
+  "page_errors": [],
+  "screenshots": [
+    "submission/evidence/query-workbench-desktop.png",
+    "submission/evidence/query-workbench-mobile.png"
+  ]
+}
