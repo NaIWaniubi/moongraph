@@ -1,0 +1,4 @@
+import {
+  "MoonBitNine/moongraph/src/core" @core,
+  "moonbitlang/core/hashmap",
+}
