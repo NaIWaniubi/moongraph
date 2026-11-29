@@ -188,8 +188,8 @@ pub fn encode_snapshot(graph : @core.Graph) -> Bytes {
     for label in node.labels { write_string(out, label) }
     write_props(out, node.props)
   }
-  for entry in graph.edges {
-    let edge = entry.1
+  for id in graph.edge_order {
+    let edge = graph.edge(id) catch { _ => continue }
     push_u64(out, edge.id.reinterpret_as_uint64())
     push_u64(out, edge.from.reinterpret_as_uint64())
     push_u64(out, edge.to.reinterpret_as_uint64())

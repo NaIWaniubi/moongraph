@@ -1,0 +1,65 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "MoonBitNine/moongraph/src/storage"
+
+import {
+  "MoonBitNine/moongraph/src/core",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+}
+
+// Values
+pub fn crc32(Bytes) -> UInt32
+
+pub fn decode_snapshot(Bytes) -> @core.Graph raise StorageError
+
+pub fn encode_snapshot(@core.Graph) -> Bytes
+
+pub fn encode_wal_entry(WalEntry) -> Bytes
+
+pub fn recover_wal(Bytes) -> WalRecovery
+
+// Errors
+pub(all) suberror StorageError {
+  Truncated
+  Invalid
+  Version
+} derive(Eq, @debug.Debug)
+pub fn StorageError::equal(Self, Self) -> Bool
+pub fn StorageError::not_equal(Self, Self) -> Bool
+pub fn StorageError::output(Self, &Logger) -> Unit
+pub fn StorageError::to_repr(Self) -> @debug.Repr
+pub fn StorageError::to_string(Self) -> String
+pub impl Show for StorageError
+
+// Types and methods
+pub(all) struct Reader {
+  data : Bytes
+  mut pos : Int32
+}
+
+pub(all) enum WalEntry {
+  AddNode(Int64, Array[String], @hashmap.HashMap[String, @core.Value])
+  AddEdge(Int64, Int64, Int64, String, @hashmap.HashMap[String, @core.Value])
+} derive(@debug.Debug)
+pub fn WalEntry::to_repr(Self) -> @debug.Repr
+
+pub(all) struct WalRecovery {
+  graph : @core.Graph
+  valid_bytes : Int32
+  stop : WalStop
+} derive(@debug.Debug)
+pub fn WalRecovery::to_repr(Self) -> @debug.Repr
+
+pub(all) enum WalStop {
+  Complete
+  Truncated
+  Checksum
+  Invalid
+} derive(Eq, @debug.Debug)
+pub fn WalStop::equal(Self, Self) -> Bool
+pub fn WalStop::not_equal(Self, Self) -> Bool
+pub fn WalStop::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

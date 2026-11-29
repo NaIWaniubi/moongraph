@@ -1,0 +1,94 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "MoonBitNine/moongraph/src/core"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+}
+
+// Values
+pub fn compare_values(Value, Value) -> Int32
+
+// Errors
+pub(all) suberror GraphError {
+  NodeNotFound(Int64)
+  EdgeNotFound(Int64)
+  InvalidPath
+} derive(Eq, @debug.Debug)
+pub fn GraphError::equal(Self, Self) -> Bool
+pub fn GraphError::not_equal(Self, Self) -> Bool
+pub fn GraphError::output(Self, &Logger) -> Unit
+pub fn GraphError::to_repr(Self) -> @debug.Repr
+pub fn GraphError::to_string(Self) -> String
+pub impl Show for GraphError
+
+// Types and methods
+pub(all) struct Edge {
+  id : Int64
+  from : Int64
+  to : Int64
+  kind : String
+  props : @hashmap.HashMap[String, Value]
+} derive(Eq, @debug.Debug)
+pub fn Edge::equal(Self, Self) -> Bool
+pub fn Edge::not_equal(Self, Self) -> Bool
+pub fn Edge::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Graph {
+  mut nodes : @hashmap.HashMap[Int64, Node]
+  mut edges : @hashmap.HashMap[Int64, Edge]
+  mut edge_order : Array[Int64]
+  mut outgoing : @hashmap.HashMap[Int64, Array[Int64]]
+  mut incoming : @hashmap.HashMap[Int64, Array[Int64]]
+  mut label_index : @hashmap.HashMap[String, Array[Int64]]
+  mut kind_index : @hashmap.HashMap[String, Array[Int64]]
+  mut property_index : @hashmap.HashMap[String, Array[Int64]]
+  mut next_node_id : Int64
+  mut next_edge_id : Int64
+} derive(@debug.Debug)
+pub fn Graph::add_edge(Self, Int64, Int64, String, @hashmap.HashMap[String, Value]) -> Int64 raise GraphError
+pub fn Graph::add_edge_with_id(Self, Int64, Int64, Int64, String, @hashmap.HashMap[String, Value]) -> Unit raise GraphError
+pub fn Graph::add_node(Self, Array[String], @hashmap.HashMap[String, Value]) -> Int64
+pub fn Graph::add_node_with_id(Self, Int64, Array[String], @hashmap.HashMap[String, Value]) -> Unit
+pub fn Graph::counts(Self) -> (Int32, Int32)
+pub fn Graph::edge(Self, Int64) -> Edge raise GraphError
+pub fn Graph::edges_with_kind(Self, String) -> Array[Int64]
+pub fn Graph::in_edges(Self, Int64) -> Array[Int64]
+pub fn Graph::new() -> Self
+pub fn Graph::node(Self, Int64) -> Node raise GraphError
+pub fn Graph::nodes_with_label(Self, String) -> Array[Int64]
+pub fn Graph::nodes_with_property(Self, String, String, Value) -> Array[Int64]
+pub fn Graph::out_edges(Self, Int64) -> Array[Int64]
+pub fn Graph::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Node {
+  id : Int64
+  labels : Array[String]
+  props : @hashmap.HashMap[String, Value]
+} derive(Eq, @debug.Debug)
+pub fn Node::equal(Self, Self) -> Bool
+pub fn Node::not_equal(Self, Self) -> Bool
+pub fn Node::to_repr(Self) -> @debug.Repr
+
+pub(all) enum Value {
+  Null
+  Int(Int64)
+  Float(Double)
+  Bool(Bool)
+  Str(String)
+  List(Array[Value])
+} derive(Eq, @debug.Debug)
+pub fn Value::as_bool(Self) -> Bool raise GraphError
+pub fn Value::as_float(Self) -> Double raise GraphError
+pub fn Value::as_int(Self) -> Int64 raise GraphError
+pub fn Value::as_str(Self) -> String raise GraphError
+pub fn Value::display(Self) -> String
+pub fn Value::equal(Self, Self) -> Bool
+pub fn Value::index_key(Self) -> String
+pub fn Value::not_equal(Self, Self) -> Bool
+pub fn Value::to_repr(Self) -> @debug.Repr
+pub fn Value::type_name(Self) -> String
+
+// Type aliases
+
+// Traits

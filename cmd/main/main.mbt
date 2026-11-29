@@ -127,6 +127,7 @@ fn command_import(args : Array[String]) -> Unit {
     if text == "" { continue }
     let fields = split_fields(text, 3)
     if fields.length() != 3 { fail("invalid node CSV row") }
+    if fields[0] == "id" { continue }
     let id = @string.parse_int64(fields[0]) catch { _ => fail("invalid node id") }
     let labels = fields[1].split("|").map(fn(label) { label.to_owned() }).to_array()
     let props = parse_props(fields[2])
@@ -139,6 +140,7 @@ fn command_import(args : Array[String]) -> Unit {
     if text == "" { continue }
     let fields = split_fields(text, 5)
     if fields.length() != 5 { fail("invalid edge CSV row") }
+    if fields[0] == "id" { continue }
     let id = @string.parse_int64(fields[0]) catch { _ => fail("invalid edge id") }
     let from = @string.parse_int64(fields[1]) catch { _ => fail("invalid edge source") }
     let to = @string.parse_int64(fields[2]) catch { _ => fail("invalid edge target") }

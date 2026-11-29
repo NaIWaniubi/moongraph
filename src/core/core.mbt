@@ -38,6 +38,7 @@ pub impl Show for GraphError with fn output(self : GraphError, logger : &Logger)
 pub(all) struct Graph {
   mut nodes : @hashmap.HashMap[Int64, Node]
   mut edges : @hashmap.HashMap[Int64, Edge]
+  mut edge_order : Array[Int64]
   mut outgoing : @hashmap.HashMap[Int64, Array[Int64]]
   mut incoming : @hashmap.HashMap[Int64, Array[Int64]]
   mut label_index : @hashmap.HashMap[String, Array[Int64]]
@@ -132,6 +133,7 @@ pub fn Graph::new() -> Graph {
   {
     nodes: @hashmap.HashMap([]),
     edges: @hashmap.HashMap([]),
+    edge_order: [],
     outgoing: @hashmap.HashMap([]),
     incoming: @hashmap.HashMap([]),
     label_index: @hashmap.HashMap([]),
@@ -190,6 +192,7 @@ pub fn Graph::add_edge(self : Graph, from : Int64, to : Int64, kind : String, pr
   self.next_edge_id += 1L
   let edge = Edge::{ id, from, to, kind, props }
   self.edges.set(id, edge)
+  self.edge_order.push(id)
   let out = match self.outgoing.get(from) { Some(edges) => edges; None => { let edges : Array[Int64] = []; edges } }
   out.push(id)
   self.outgoing.set(from, out)
@@ -208,6 +211,7 @@ pub fn Graph::add_edge_with_id(self : Graph, id : Int64, from : Int64, to : Int6
   if self.edges.contains(id) { return }
   let edge = Edge::{ id, from, to, kind, props }
   self.edges.set(id, edge)
+  self.edge_order.push(id)
   if id >= self.next_edge_id { self.next_edge_id = id + 1L }
   let out = match self.outgoing.get(from) { Some(edges) => edges; None => { let edges : Array[Int64] = []; edges } }
   out.push(id)

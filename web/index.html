@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoonGraph — Cypher 图查询工作台</title>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:32px;font:16px/1.6 system-ui,sans-serif;background:#08111f;color:#e8eefc}main{max-width:1040px;margin:auto}h1{margin:8px 0}.badge{color:#71e2bd;font-size:14px;letter-spacing:.04em}.card{margin-top:24px;padding:22px;border:1px solid #36507f;border-radius:16px;background:#111a30}label{display:block;margin:8px 0;color:#b9c8e8}input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #36507f;background:#0b1224;color:#e8eefc}input{width:100%;margin:6px 0 12px}button{background:#6c8cff;color:#07102a;border:0;font-weight:700;cursor:pointer;margin-right:8px}pre{white-space:pre-wrap;color:#a9bce0;max-height:300px;overflow:auto}svg{width:100%;height:360px;background:#0b1224;border-radius:12px}.hint{color:#8fa4c9;font-size:14px}line{stroke:#5473aa;stroke-width:2}circle{stroke:#8fb0ff;stroke-width:2;fill:#17264a}text{fill:#e8eefc;font-size:13px;text-anchor:middle;dominant-baseline:middle}
+  </style>
+</head>
+<body><main>
+  <span class="badge">纯 MoonBit · 属性图 · Cypher 子集 · PageRank</span>
+  <h1>MoonGraph 图查询工作台</h1>
+  <p>示例图包含 User 与 Movie 节点、RATED 关系。查询在 MoonBit WASM 核心中解析并执行。</p>
+  <div class="card">
+    <svg id="graph" viewBox="0 0 900 360" aria-label="示例图"></svg>
+    <label for="query">Cypher 查询</label>
+    <input id="query" value="MATCH (u:User)-[r:RATED]->(m:Movie) WHERE r.rating >= 4 RETURN m.title AS title, r.rating AS rating ORDER BY title ASC" spellcheck="false">
+    <button id="run">执行查询</button>
+    <button id="rank">PageRank</button>
+    <pre id="output">ready</pre>
+    <p class="hint">支持 MATCH/WHERE/RETURN/ORDER BY/LIMIT、聚合、可变长路径与索引规划。</p>
+  </div>
+</main>
+<script type="module">
+  import { createRuntime } from "./runtime.js";
+  const module = await WebAssembly.compile(await (await fetch("./main.wasm")).arrayBuffer());
+  const runtime = createRuntime(module);
+  const output = document.querySelector("#output");
+  const graph = JSON.parse(runtime.run(["moongraph-web-v1", "graph"]).stdout);
+  const svg = document.querySelector("#graph");
+  const positions = new Map(graph.nodes.map((node, i) => {
+    const angle = (i / graph.nodes.length) * Math.PI * 2 - Math.PI / 2;
+    return [String(node.id), { x: 450 + Math.cos(angle) * 260, y: 180 + Math.sin(angle) * 120, node }];
+  }));
+  for (const edge of graph.edges) {
+    const from = positions.get(String(edge.from));
+    const to = positions.get(String(edge.to));
+    if (!from || !to) continue;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", from.x); line.setAttribute("y1", from.y);
+    line.setAttribute("x2", to.x); line.setAttribute("y2", to.y);
+    svg.appendChild(line);
+  }
+  for (const { x, y, node } of positions.values()) {
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", x); circle.setAttribute("cy", y); circle.setAttribute("r", 28);
+    svg.appendChild(circle);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", x); text.setAttribute("y", y);
+    text.textContent = node.title || node.name;
+    svg.appendChild(text);
+  }
+  document.querySelector("#run").addEventListener("click", () => {
+    output.textContent = runtime.run(["moongraph-web-v1", "query", document.querySelector("#query").value]).stdout;
+  });
+  document.querySelector("#rank").addEventListener("click", () => {
+    output.textContent = runtime.run(["moongraph-web-v1", "algo", "pagerank", "30"]).stdout;
+  });
+</script>
+</body></html>
