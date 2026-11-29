@@ -22,7 +22,7 @@ MoonBit 生态缺少可嵌入、可编 WASM 的属性图引擎。现有图数据
 
 ## 验证
 
-- 18/18 MoonBit 测试通过。
+- 20/20 MoonBit 测试通过。
 - NetworkX 对拍 BFS/DFS/最短路/连通分量/PageRank 全部通过。
 - Cypher 黄金查询覆盖过滤、排序、聚合与索引计划。
 - 100 组随机 Cypher 无 panic；WAL 截断与校验测试通过。
