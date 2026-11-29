@@ -1,0 +1,158 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "MoonBitNine/moongraph/src/cypher"
+
+import {
+  "MoonBitNine/moongraph/src/core",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/hashmap",
+}
+
+// Values
+pub fn expr_name(Expr) -> String
+
+pub fn parse_cypher(String) -> Array[Clause] raise ParseError
+
+// Errors
+pub(all) suberror ParseError {
+  Failure(String, Int32)
+} derive(Eq, @debug.Debug)
+pub fn ParseError::equal(Self, Self) -> Bool
+pub fn ParseError::not_equal(Self, Self) -> Bool
+pub fn ParseError::output(Self, &Logger) -> Unit
+pub fn ParseError::to_repr(Self) -> @debug.Repr
+pub fn ParseError::to_string(Self) -> String
+pub impl Show for ParseError
+
+pub(all) suberror QueryError {
+  Type(String)
+  Name(String)
+  Aggregate(String)
+  NoReturn
+} derive(Eq, @debug.Debug)
+pub fn QueryError::equal(Self, Self) -> Bool
+pub fn QueryError::not_equal(Self, Self) -> Bool
+pub fn QueryError::output(Self, &Logger) -> Unit
+pub fn QueryError::to_repr(Self) -> @debug.Repr
+pub fn QueryError::to_string(Self) -> String
+pub impl Show for QueryError
+
+// Types and methods
+pub(all) enum Clause {
+  Match(Array[Pattern])
+  Where(Expr)
+  Return(Array[ReturnItem])
+  OrderBy(Array[(String, Bool)])
+  Limit(Int32)
+} derive(@debug.Debug)
+pub fn Clause::to_repr(Self) -> @debug.Repr
+
+pub(all) struct EdgePattern {
+  variable : String?
+  kind : String?
+  min : Int32
+  max : Int32
+} derive(@debug.Debug)
+pub fn EdgePattern::to_repr(Self) -> @debug.Repr
+
+pub(all) enum Expr {
+  Var(String)
+  Prop(Expr, String)
+  Literal(@core.Value)
+  Eq(Expr, Expr)
+  Ne(Expr, Expr)
+  Lt(Expr, Expr)
+  Le(Expr, Expr)
+  Gt(Expr, Expr)
+  Ge(Expr, Expr)
+  Add(Expr, Expr)
+  Sub(Expr, Expr)
+  Mul(Expr, Expr)
+  Div(Expr, Expr)
+  And(Expr, Expr)
+  Or(Expr, Expr)
+  Not(Expr)
+  Function(String, Array[Expr])
+} derive(Eq, @debug.Debug)
+pub fn Expr::equal(Self, Self) -> Bool
+pub fn Expr::not_equal(Self, Self) -> Bool
+pub fn Expr::to_repr(Self) -> @debug.Repr
+
+pub(all) struct NodePattern {
+  variable : String
+  labels : Array[String]
+  props : @hashmap.HashMap[String, @core.Value]
+} derive(@debug.Debug)
+pub fn NodePattern::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Parser {
+  tokens : Array[Token]
+  mut pos : Int32
+} derive(@debug.Debug)
+pub fn Parser::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Pattern {
+  nodes : Array[NodePattern]
+  edges : Array[EdgePattern]
+} derive(@debug.Debug)
+pub fn Pattern::to_repr(Self) -> @debug.Repr
+
+pub(all) struct QueryPlan {
+  steps : Array[String]
+  estimated_rows : Int32
+  index_used : Bool
+} derive(Eq, @debug.Debug)
+pub fn QueryPlan::equal(Self, Self) -> Bool
+pub fn QueryPlan::not_equal(Self, Self) -> Bool
+pub fn QueryPlan::to_repr(Self) -> @debug.Repr
+
+pub(all) struct ReturnItem {
+  expr : Expr
+  as_name : String?
+} derive(Eq, @debug.Debug)
+pub fn ReturnItem::equal(Self, Self) -> Bool
+pub fn ReturnItem::not_equal(Self, Self) -> Bool
+pub fn ReturnItem::to_repr(Self) -> @debug.Repr
+
+pub(all) struct Row {
+  columns : Array[String]
+  values : Array[@core.Value]
+} derive(Eq, @debug.Debug)
+pub fn Row::equal(Self, Self) -> Bool
+pub fn Row::not_equal(Self, Self) -> Bool
+pub fn Row::to_repr(Self) -> @debug.Repr
+
+pub(all) enum Token {
+  Ident(String)
+  Integer(Int64)
+  Float(Double)
+  String(String)
+  LParen
+  RParen
+  LBracket
+  RBracket
+  LBrace
+  RBrace
+  Colon
+  Comma
+  Dot
+  Star
+  Dash
+  Arrow
+  Eq
+  Ne
+  Lt
+  Le
+  Gt
+  Ge
+  Plus
+  Slash
+  Pipe
+  Eof
+} derive(Eq, @debug.Debug)
+pub fn Token::equal(Self, Self) -> Bool
+pub fn Token::not_equal(Self, Self) -> Bool
+pub fn Token::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits
