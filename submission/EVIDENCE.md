@@ -29,3 +29,10 @@ Raw logs are under `submission/evidence/`: `check.log`, `test.log`, `native.log`
 
 - 所有一元函数在执行前校验参数数量；聚合函数除 `COUNT()` 行计数外均要求一个参数。
 - 回归：`ID()`、`SUM()` 返回 QueryError 而不是数组越界，总测试 20/20。
+
+## 最终总验收（2026-11-30）
+
+- 审查修复后重新执行串行 `check --deny-warn`、`test -j 1`、native release、WASM 与 CLI help，全部通过。
+- 外部对拍与专项回归重新执行通过。
+- 使用新的 `git clone --no-hardlinks` 从最终提交重新构建，`moon update`、check、test、native、WASM 与 smoke 全部通过。
+- 原始日志：`evidence/final-gates.log`、`evidence/final-external.log`、`evidence/final-clean-clone.log`。
