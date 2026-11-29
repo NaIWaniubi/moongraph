@@ -51,7 +51,7 @@ node test/web_node_check.mjs
 
 | 检查 | 结果 |
 |---|---|
-| MoonBit 测试 | **18/18** |
+| MoonBit 测试 | **20/20** |
 | NetworkX | BFS/DFS/最短路/连通分量/PageRank 通过 |
 | Cypher 黄金查询 | 过滤、排序、聚合、索引计划通过 |
 | WAL | 完整恢复、截断前缀、checksum 停止通过 |
