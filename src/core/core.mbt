@@ -106,7 +106,7 @@ pub fn compare_values(left : Value, right : Value) -> Int {
     (Int(a), Float(b)) => compare_values(Float(a.to_double()), Float(b))
     (Float(a), Int(b)) => compare_values(Float(a), Float(b.to_double()))
     (Bool(a), Bool(b)) => if a == b { 0 } else if a { 1 } else { -1 }
-    (Str(a), Str(b)) => if a < b { -1 } else if a > b { 1 } else { 0 }
+    (Str(a), Str(b)) => a.lexical_compare(b)
     (List(a), List(b)) => {
       let mut i = 0
       while i < a.length() && i < b.length() {

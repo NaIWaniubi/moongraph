@@ -1,0 +1,438 @@
+pub(all) enum Entity {
+  Node(Int64)
+  Edge(Int64)
+} derive(Eq, Debug)
+
+fn empty_binding() -> @hashmap.HashMap[String, Entity] {
+  @hashmap.HashMap([])
+}
+
+fn clone_binding(binding : @hashmap.HashMap[String, Entity]) -> @hashmap.HashMap[String, Entity] {
+  binding.copy()
+}
+
+fn value_of(entity : Entity) -> @core.Value {
+  match entity {
+    Node(id) => @core.Int(id)
+    Edge(id) => @core.Int(id)
+  }
+}
+
+fn node_prop(graph : @core.Graph, id : Int64, prop : String) -> @core.Value {
+  let node = graph.node(id) catch { _ => return @core.Null }
+  match node.props.get(prop) { Some(value) => value; None => @core.Null }
+}
+
+fn edge_prop(graph : @core.Graph, id : Int64, prop : String) -> @core.Value {
+  let edge = graph.edge(id) catch { _ => return @core.Null }
+  match edge.props.get(prop) { Some(value) => value; None => @core.Null }
+}
+
+fn node_labels(graph : @core.Graph, id : Int64) -> Array[@core.Value] {
+  let node = graph.node(id) catch { _ => return [] }
+  node.labels.map(fn(label) { @core.Str(label) })
+}
+
+fn edge_kind(graph : @core.Graph, id : Int64) -> @core.Value {
+  let edge = graph.edge(id) catch { _ => return @core.Null }
+  @core.Str(edge.kind)
+}
+
+fn truth(value : @core.Value) -> Bool raise QueryError {
+  match value {
+    @core.Bool(value) => value
+    @core.Int(value) => value != 0L
+    @core.Float(value) => value != 0.0
+    @core.Null => false
+    _ => raise QueryError::Type("expected boolean")
+  }
+}
+
+fn eval_expr(
+  graph : @core.Graph,
+  binding : @hashmap.HashMap[String, Entity],
+  expr : Expr,
+) -> @core.Value raise QueryError {
+  match expr {
+    Literal(value) => value
+    Var(name) => match binding.get(name) {
+      Some(entity) => value_of(entity)
+      None => raise QueryError::Name(name)
+    }
+    Prop(inner, prop) => {
+      match inner {
+        Var(name) => match binding.get(name) {
+          Some(Node(id)) => node_prop(graph, id, prop)
+          Some(Edge(id)) => edge_prop(graph, id, prop)
+          None => raise QueryError::Name(name)
+        }
+        _ => raise QueryError::Type("property base must be a variable")
+      }
+    }
+    Eq(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) == 0)
+    Ne(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) != 0)
+    Lt(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) < 0)
+    Le(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) <= 0)
+    Gt(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) > 0)
+    Ge(left, right) => @core.Bool(@core.compare_values(eval_expr(graph, binding, left), eval_expr(graph, binding, right)) >= 0)
+    And(left, right) => @core.Bool(truth(eval_expr(graph, binding, left)) && truth(eval_expr(graph, binding, right)))
+    Or(left, right) => @core.Bool(truth(eval_expr(graph, binding, left)) || truth(eval_expr(graph, binding, right)))
+    Not(inner) => @core.Bool(!truth(eval_expr(graph, binding, inner)))
+    Add(left, right) => {
+      let a = eval_expr(graph, binding, left).as_float() catch { _ => raise QueryError::Type("expected number") }
+      let b = eval_expr(graph, binding, right).as_float() catch { _ => raise QueryError::Type("expected number") }
+      @core.Float(a + b)
+    }
+    Sub(left, right) => {
+      let a = eval_expr(graph, binding, left).as_float() catch { _ => raise QueryError::Type("expected number") }
+      let b = eval_expr(graph, binding, right).as_float() catch { _ => raise QueryError::Type("expected number") }
+      @core.Float(a - b)
+    }
+    Mul(left, right) => {
+      let a = eval_expr(graph, binding, left).as_float() catch { _ => raise QueryError::Type("expected number") }
+      let b = eval_expr(graph, binding, right).as_float() catch { _ => raise QueryError::Type("expected number") }
+      @core.Float(a * b)
+    }
+    Div(left, right) => {
+      let a = eval_expr(graph, binding, left).as_float() catch { _ => raise QueryError::Type("expected number") }
+      let divisor = eval_expr(graph, binding, right).as_float() catch { _ => raise QueryError::Type("expected number") }
+      if divisor == 0 { raise QueryError::Type("division by zero") }
+      @core.Float(a / divisor)
+    }
+    Function(name, args) => eval_function(graph, binding, name, args)
+  }
+}
+
+fn eval_function(
+  graph : @core.Graph,
+  binding : @hashmap.HashMap[String, Entity],
+  name : String,
+  args : Array[Expr],
+) -> @core.Value raise QueryError {
+  match name {
+    "ID" => match args[0] { Var(name) => match binding.get(name) { Some(entity) => value_of(entity); None => raise QueryError::Name(name) }; _ => raise QueryError::Type("id expects variable") }
+    "TYPE" => match args[0] {
+      Var(name) => match binding.get(name) {
+        Some(Edge(id)) => edge_kind(graph, id)
+        Some(Node(_)) => @core.Str("Node")
+        None => raise QueryError::Name(name)
+      }
+      _ => raise QueryError::Type("type expects variable")
+    }
+    "LABELS" => match args[0] {
+      Var(name) => match binding.get(name) {
+        Some(Node(id)) => @core.List(node_labels(graph, id))
+        _ => raise QueryError::Type("labels expects node")
+      }
+      _ => raise QueryError::Type("labels expects node")
+    }
+    "TOLOWER" | "TOUPPER" => {
+      let value = eval_expr(graph, binding, args[0]).as_str() catch { _ => raise QueryError::Type("expected string") }
+      @core.Str(if name == "TOLOWER" { value.to_lower() } else { value.to_upper() })
+    }
+    "TOSTRING" => @core.Str(eval_expr(graph, binding, args[0]).display())
+    "SIZE" => match eval_expr(graph, binding, args[0]) { @core.List(values) => @core.Int(values.length().to_int64()); @core.Str(value) => @core.Int(value.to_array().length().to_int64()); _ => raise QueryError::Type("size expects list or string") }
+    _ => raise QueryError::Name(name)
+  }
+}
+
+fn node_matches(graph : @core.Graph, id : Int64, pattern : NodePattern) -> Bool {
+  let node = graph.node(id) catch { _ => return false }
+  for label in pattern.labels { if !node.labels.contains(label) { return false } }
+  for entry in pattern.props {
+    if node.props.get(entry.0) != Some(entry.1) { return false }
+  }
+  true
+}
+
+fn node_candidates(
+  graph : @core.Graph,
+  binding : @hashmap.HashMap[String, Entity],
+  pattern : NodePattern,
+) -> Array[Int64] {
+  match binding.get(pattern.variable) {
+    Some(Node(id)) => if node_matches(graph, id, pattern) { [id] } else { [] }
+    Some(_) => []
+    None => {
+      if pattern.labels.length() > 0 {
+        let label = pattern.labels[0]
+        let mut candidates = graph.nodes_with_label(label)
+        for entry in pattern.props {
+          candidates = graph.nodes_with_property(label, entry.0, entry.1)
+          break
+        }
+        candidates.filter(fn(id) { node_matches(graph, id, pattern) })
+      } else {
+        graph.nodes.keys().to_array().filter(fn(id) { node_matches(graph, id, pattern) })
+      }
+    }
+  }
+}
+
+fn edge_matches(graph : @core.Graph, id : Int64, from : Int64, pattern : EdgePattern) -> Bool {
+  let edge = graph.edge(id) catch { _ => return false }
+  edge.from == from && (match pattern.kind { Some(kind) => edge.kind == kind; None => true })
+}
+
+fn walk_paths(
+  graph : @core.Graph,
+  current : Int64,
+  pattern : EdgePattern,
+  target_var : String,
+  binding : @hashmap.HashMap[String, Entity],
+  depth : Int,
+  output : Array[@hashmap.HashMap[String, Entity]],
+) -> Unit {
+  if depth >= pattern.min { output.push(binding) }
+  if depth >= pattern.max { return }
+  for edge_id in graph.out_edges(current) {
+    if !edge_matches(graph, edge_id, current, pattern) { continue }
+    let edge = graph.edge(edge_id) catch { _ => continue }
+    let next = clone_binding(binding)
+    match pattern.variable { Some(name) => next.set(name, Entity::Edge(edge_id)); None => () }
+    next.set(target_var, Entity::Node(edge.to))
+    walk_paths(graph, edge.to, pattern, target_var, next, depth + 1, output)
+  }
+}
+
+fn match_pattern(
+  graph : @core.Graph,
+  pattern : Pattern,
+  initial : Array[@hashmap.HashMap[String, Entity]],
+) -> Array[@hashmap.HashMap[String, Entity]] {
+  let mut bindings = initial
+  for node_index in 0..<pattern.nodes.length() {
+    let node_pattern = pattern.nodes[node_index]
+    let next : Array[@hashmap.HashMap[String, Entity]] = []
+    for binding in bindings {
+      for id in node_candidates(graph, binding, node_pattern) {
+        let extended = clone_binding(binding)
+        extended.set(node_pattern.variable, Entity::Node(id))
+        next.push(extended)
+      }
+    }
+    bindings = next
+    if node_index < pattern.edges.length() {
+      let edge_pattern = pattern.edges[node_index]
+      let target_var = pattern.nodes[node_index + 1].variable
+      let after_edge : Array[@hashmap.HashMap[String, Entity]] = []
+      for binding in bindings {
+        let current = match binding.get(node_pattern.variable) { Some(Node(id)) => id; _ => continue }
+        match edge_pattern.variable {
+          Some(name) => match binding.get(name) {
+            Some(Entity::Edge(edge_id)) => {
+              if edge_matches(graph, edge_id, current, edge_pattern) {
+                let edge = graph.edge(edge_id) catch { _ => continue }
+                let extended = clone_binding(binding)
+                extended.set(target_var, Entity::Node(edge.to))
+                walk_paths(graph, edge.to, edge_pattern, target_var, extended, 1, after_edge)
+              }
+            }
+            _ => walk_paths(graph, current, edge_pattern, target_var, binding, 0, after_edge)
+          }
+          None => walk_paths(graph, current, edge_pattern, target_var, binding, 0, after_edge)
+        }
+      }
+      bindings = after_edge
+    }
+  }
+  bindings
+}
+
+fn contains_aggregate(expr : Expr) -> Bool {
+  match expr {
+    Function(name, _) if name == "COUNT" || name == "SUM" || name == "AVG" || name == "MIN" || name == "MAX" => true
+    Function(_, args) => args.any(fn(arg) { contains_aggregate(arg) })
+    Prop(inner, _) => contains_aggregate(inner)
+    Not(inner) => contains_aggregate(inner)
+    Eq(left, right) | Ne(left, right) | Lt(left, right) | Le(left, right) | Gt(left, right) | Ge(left, right) |
+    Add(left, right) | Sub(left, right) | Mul(left, right) | Div(left, right) | And(left, right) | Or(left, right) => contains_aggregate(left) || contains_aggregate(right)
+    _ => false
+  }
+}
+
+fn aggregate_value(
+  graph : @core.Graph,
+  bindings : Array[@hashmap.HashMap[String, Entity]],
+  expr : Expr,
+) -> @core.Value raise QueryError {
+  match expr {
+    Function(name, args) => {
+      let values : Array[@core.Value] = []
+      for binding in bindings {
+        let value = eval_expr(graph, binding, args[0])
+        if name == "COUNT" {
+          if value != @core.Null { values.push(value) }
+        } else {
+          values.push(value)
+        }
+      }
+      match name {
+        "COUNT" => @core.Int(values.length().to_int64())
+        "SUM" | "AVG" => {
+          let mut total = 0.0
+          for value in values { total += value.as_float() catch { _ => raise QueryError::Type("aggregate expects numbers") } }
+          @core.Float(if name == "AVG" && values.length() > 0 { total / values.length().to_double() } else { total })
+        }
+        "MIN" | "MAX" => {
+          if values.length() == 0 { return @core.Null }
+          let mut result = values[0]
+          for value in values {
+            let order = @core.compare_values(value, result)
+            if (name == "MIN" && order < 0) || (name == "MAX" && order > 0) { result = value }
+          }
+          result
+        }
+        _ => raise QueryError::Aggregate(name)
+      }
+    }
+    _ => raise QueryError::Aggregate("expected aggregate function")
+  }
+}
+
+fn project_rows(
+  graph : @core.Graph,
+  bindings : Array[@hashmap.HashMap[String, Entity]],
+  items : Array[ReturnItem],
+) -> Array[Row] raise QueryError {
+  let columns = items.map(fn(item) { match item.as_name { Some(name) => name; None => expr_name(item.expr) } })
+  let aggregate = items.any(fn(item) { contains_aggregate(item.expr) })
+  let rows : Array[Row] = []
+  if !aggregate {
+    for binding in bindings {
+      let values = items.map(fn(item) -> @core.Value raise QueryError { eval_expr(graph, binding, item.expr) })
+      rows.push(Row::{ columns, values })
+    }
+    return rows
+  }
+  let groups : @hashmap.HashMap[String, Array[@hashmap.HashMap[String, Entity]]] = @hashmap.HashMap([])
+  let order : Array[String] = []
+  for binding in bindings {
+    let key_parts : Array[String] = []
+    for item in items {
+      if !contains_aggregate(item.expr) {
+        let value = eval_expr(graph, binding, item.expr)
+        key_parts.push(value.index_key())
+      }
+    }
+    let key = key_parts.join("|")
+    if !groups.contains(key) {
+      groups.set(key, [])
+      order.push(key)
+    }
+    let group = match groups.get(key) { Some(group) => group; None => [] }
+    group.push(binding)
+    groups.set(key, group)
+  }
+  for key in order {
+    let group = match groups.get(key) { Some(group) => group; None => [] }
+    let values = items.map(fn(item) -> @core.Value raise QueryError {
+      if contains_aggregate(item.expr) { aggregate_value(graph, group, item.expr) } else { eval_expr(graph, group[0], item.expr) }
+    })
+    rows.push(Row::{ columns, values })
+  }
+  rows
+}
+
+fn[T : Eq] index_of(values : Array[T], target : T) -> Int {
+  for i in 0..<values.length() { if values[i] == target { return i } }
+  -1
+}
+
+fn sort_rows(rows : Array[Row], ordering : Array[(String, Bool)]) -> Array[Row] {
+  let result = rows
+  for i in 1..<result.length() {
+    let current = result[i]
+    let mut j = i
+    while j > 0 {
+      let previous = result[j - 1]
+      let mut order = 0
+      for (name, descending) in ordering {
+        let left_index = index_of(previous.columns, name)
+        let right_index = index_of(current.columns, name)
+        if left_index >= 0 && right_index >= 0 {
+          order = @core.compare_values(previous.values[left_index], current.values[right_index])
+          if descending { order = -order }
+          if order != 0 { break }
+        }
+      }
+      if order <= 0 { break }
+      result[j] = previous
+      j -= 1
+    }
+    result[j] = current
+  }
+  result
+}
+
+fn binding_matches(
+  graph : @core.Graph,
+  binding : @hashmap.HashMap[String, Entity],
+  expr : Expr,
+) -> Bool {
+  let value = eval_expr(graph, binding, expr) catch { _ => return false }
+  truth(value) catch { _ => false }
+}
+
+pub fn execute(graph : @core.Graph, clauses : Array[Clause]) -> Array[Row] raise QueryError {
+  let mut bindings = [empty_binding()]
+  let mut return_items : Array[ReturnItem]? = None
+  let mut ordering : Array[(String, Bool)] = []
+  let mut limit : Int? = None
+  for clause in clauses {
+    match clause {
+      Match(patterns) => {
+        for pattern in patterns { bindings = match_pattern(graph, pattern, bindings) }
+      }
+      Where(expr) => bindings = bindings.filter(fn(binding) { binding_matches(graph, binding, expr) })
+      Return(items) => return_items = Some(items)
+      OrderBy(items) => ordering = items
+      Limit(value) => limit = Some(value)
+    }
+  }
+  let items = match return_items { Some(items) => items; None => raise QueryError::NoReturn }
+  let rows = project_rows(graph, bindings, items)
+  let sorted = if ordering.length() > 0 { sort_rows(rows, ordering) } else { rows }
+  match limit {
+    Some(value) => sorted[0:value.min(sorted.length())].to_owned()
+    None => sorted
+  }
+}
+
+pub fn explain(graph : @core.Graph, clauses : Array[Clause]) -> QueryPlan {
+  let mut index_used = false
+  let mut estimated_rows = graph.nodes.length()
+  let mut label = ""
+  for clause in clauses {
+    match clause {
+      Match(patterns) => {
+        if patterns.length() > 0 && patterns[0].nodes.length() > 0 {
+          let node = patterns[0].nodes[0]
+          if node.labels.length() > 0 {
+            label = node.labels[0]
+            estimated_rows = graph.nodes_with_label(label).length()
+            index_used = true
+            for entry in node.props {
+              if graph.nodes_with_property(label, entry.0, entry.1).length() < estimated_rows {
+                estimated_rows = graph.nodes_with_property(label, entry.0, entry.1).length()
+              }
+            }
+          }
+        }
+      }
+      _ => ()
+    }
+  }
+  let steps = [
+    if index_used { "INDEX_SEEK " + label } else { "ALL_NODES_SCAN" },
+    "EXPAND_OUTGOING",
+    "FILTER_WHERE",
+    "PROJECT_RETURN",
+    "ORDER_BY",
+    "LIMIT",
+  ]
+  QueryPlan::{ steps, estimated_rows, index_used }
+}
+
+pub extend Entity with Eq::{equal, not_equal}
+pub extend Entity with @debug.Debug::{to_repr}
