@@ -8,6 +8,10 @@ import {
 }
 
 // Values
+pub fn execute(@core.Graph, Array[Clause]) -> Array[Row] raise QueryError
+
+pub fn explain(@core.Graph, Array[Clause]) -> QueryPlan
+
 pub fn expr_name(Expr) -> String
 
 pub fn parse_cypher(String) -> Array[Clause] raise ParseError
@@ -53,6 +57,14 @@ pub(all) struct EdgePattern {
   max : Int32
 } derive(@debug.Debug)
 pub fn EdgePattern::to_repr(Self) -> @debug.Repr
+
+pub(all) enum Entity {
+  Node(Int64)
+  Edge(Int64)
+} derive(Eq, @debug.Debug)
+pub fn Entity::equal(Self, Self) -> Bool
+pub fn Entity::not_equal(Self, Self) -> Bool
+pub fn Entity::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Expr {
   Var(String)

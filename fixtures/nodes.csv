@@ -1,0 +1,4 @@
+1,User,"{""name"":""Alice"",""age"":30}"
+2,User,"{""name"":""Bob"",""age"":25}"
+3,Movie,"{""title"":""Matrix"",""year"":1999}"
+4,Movie,"{""title"":""Inception"",""year"":2010}"
