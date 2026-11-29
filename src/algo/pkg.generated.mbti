@@ -3,6 +3,7 @@ package "MoonBitNine/moongraph/src/algo"
 
 import {
   "MoonBitNine/moongraph/src/core",
+  "moonbitlang/core/debug",
   "moonbitlang/core/hashmap",
 }
 
@@ -11,13 +12,26 @@ pub fn bfs(@core.Graph, Int64) -> Array[Int64]
 
 pub fn connected_components(@core.Graph) -> Array[Array[Int64]]
 
-pub fn dfs(@core.Graph, Int64) -> Array[Int64]
+pub fn dfs(@core.Graph, Int64) -> Array[Int64] raise AlgorithmError
+
+pub fn dfs_with_limits(@core.Graph, Int64, Int32, Int32) -> Array[Int64] raise AlgorithmError
 
 pub fn pagerank(@core.Graph, Double, Int32) -> @hashmap.HashMap[Int64, Double]
 
 pub fn shortest_path(@core.Graph, Int64, Int64) -> Array[Int64]?
 
 // Errors
+pub(all) suberror AlgorithmError {
+  DepthLimit(Int32)
+  ExpansionLimit(Int32)
+  InvalidArguments(String)
+} derive(Eq, @debug.Debug)
+pub fn AlgorithmError::equal(Self, Self) -> Bool
+pub fn AlgorithmError::not_equal(Self, Self) -> Bool
+pub fn AlgorithmError::output(Self, &Logger) -> Unit
+pub fn AlgorithmError::to_repr(Self) -> @debug.Repr
+pub fn AlgorithmError::to_string(Self) -> String
+pub impl Show for AlgorithmError
 
 // Types and methods
 

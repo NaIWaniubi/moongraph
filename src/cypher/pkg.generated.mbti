@@ -10,6 +10,8 @@ import {
 // Values
 pub fn execute(@core.Graph, Array[Clause]) -> Array[Row] raise QueryError
 
+pub fn execute_with_options(@core.Graph, Array[Clause], ExecuteOptions) -> Array[Row] raise QueryError
+
 pub fn explain(@core.Graph, Array[Clause]) -> QueryPlan
 
 pub fn expr_name(Expr) -> String
@@ -32,6 +34,8 @@ pub(all) suberror QueryError {
   Name(String)
   Aggregate(String)
   NoReturn
+  DepthLimit(Int32)
+  Budget(String)
 } derive(Eq, @debug.Debug)
 pub fn QueryError::equal(Self, Self) -> Bool
 pub fn QueryError::not_equal(Self, Self) -> Bool
@@ -65,6 +69,17 @@ pub(all) enum Entity {
 pub fn Entity::equal(Self, Self) -> Bool
 pub fn Entity::not_equal(Self, Self) -> Bool
 pub fn Entity::to_repr(Self) -> @debug.Repr
+
+pub(all) struct ExecuteOptions {
+  max_depth : Int32
+  max_expansions : Int32
+  max_results : Int32
+  max_relationships : Int32
+} derive(Eq, @debug.Debug)
+pub fn ExecuteOptions::default() -> Self
+pub fn ExecuteOptions::equal(Self, Self) -> Bool
+pub fn ExecuteOptions::not_equal(Self, Self) -> Bool
+pub fn ExecuteOptions::to_repr(Self) -> @debug.Repr
 
 pub(all) enum Expr {
   Var(String)
