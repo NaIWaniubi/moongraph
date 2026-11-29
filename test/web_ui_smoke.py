@@ -35,6 +35,7 @@ with sync_playwright() as p:
     wait_for_text(page, "#coreStatusText", "电影示例已载入")
     assert page.locator("#statNodes").inner_text().strip() == "4"
     assert page.locator("#statEdges").inner_text().strip() == "3"
+    assert page.locator("#graphEmpty").is_hidden()
     page.locator("#runQuery").click()
     wait_for_text(page, "#coreStatusText", "查询完成")
     assert page.locator("#resultsCount").inner_text().strip() == "2 行"

@@ -75,7 +75,7 @@ node test/web_ui_core_check.mjs
 
 | 检查 | 结果 |
 |---|---|
-| MoonBit 测试 | **20/20** |
+| MoonBit 测试 | **36/36** |
 | NetworkX | BFS/DFS/最短路/连通分量/PageRank 通过 |
 | Cypher 黄金查询 | 过滤、排序、聚合、索引计划通过 |
 | WAL | 完整恢复、截断前缀、checksum 停止通过 |
@@ -88,7 +88,7 @@ python3 -I scripts/crosscheck.py
 node test/web_node_check.mjs
 ```
 
-主线程已完成 MoonBit check/test/native/WASM 与 Node smoke：v2 契约 14/14、UI 核心 5/5 全部通过；真实浏览器查询、计划与图中定位也通过。红绿历史见 `submission/EVIDENCE.md`。
+主线程已完成 MoonBit check/test/native/WASM 与 Node smoke：v2 契约 16/16、UI 核心 5/5、Int64 5/5、路径预算 4/4、空状态 2/2，合计 33/33；真实浏览器查询、计划与图中定位也通过。红绿历史见 `submission/EVIDENCE.md`。
 
 ## 边界
 

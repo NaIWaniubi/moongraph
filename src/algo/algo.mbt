@@ -2,6 +2,25 @@ fn[T] get_or(map : @hashmap.HashMap[Int64, T], key : Int64, default : T) -> T {
   match map.get(key) { Some(value) => value; None => default }
 }
 
+pub(all) suberror AlgorithmError {
+  DepthLimit(Int)
+  ExpansionLimit(Int)
+  InvalidArguments(String)
+} derive(Eq, Debug)
+
+pub impl Show for AlgorithmError with fn output(self : AlgorithmError, logger : &Logger) -> Unit {
+  match self {
+    DepthLimit(limit) => { logger.write_string("DFS depth limit exceeded: "); logger.write_string(limit.to_string()) }
+    ExpansionLimit(limit) => { logger.write_string("DFS expansion limit exceeded: "); logger.write_string(limit.to_string()) }
+    InvalidArguments(message) => { logger.write_string("algorithm argument error: "); logger.write_string(message) }
+  }
+}
+
+priv struct DfsFrame {
+  node : Int64
+  depth : Int
+}
+
 pub fn bfs(graph : @core.Graph, start : Int64) -> Array[Int64] {
   if !graph.nodes.contains(start) { return [] }
   let visited : @hashmap.HashMap[Int64, Bool] = @hashmap.HashMap([])
@@ -24,20 +43,39 @@ pub fn bfs(graph : @core.Graph, start : Int64) -> Array[Int64] {
   order
 }
 
-pub fn dfs(graph : @core.Graph, start : Int64) -> Array[Int64] {
+pub fn dfs(graph : @core.Graph, start : Int64) -> Array[Int64] raise AlgorithmError {
+  dfs_with_limits(graph, start, 1_024, 100_000)
+}
+
+pub fn dfs_with_limits(
+  graph : @core.Graph,
+  start : Int64,
+  max_depth : Int,
+  max_expansions : Int,
+) -> Array[Int64] raise AlgorithmError {
   if !graph.nodes.contains(start) { return [] }
+  if max_expansions < 1 { raise AlgorithmError::ExpansionLimit(max_expansions) }
   let visited : @hashmap.HashMap[Int64, Bool] = @hashmap.HashMap([])
   let order : Array[Int64] = []
-  fn visit(graph : @core.Graph, node : Int64, visited : @hashmap.HashMap[Int64, Bool], order : Array[Int64]) -> Unit {
-    if visited.contains(node) { return }
-    visited.set(node, true)
-    order.push(node)
-    for edge_id in graph.out_edges(node) {
+  let stack : Array[DfsFrame] = [DfsFrame::{ node: start, depth: 0 }]
+  let mut expansions = 1
+  while stack.length() > 0 {
+    let frame = stack[stack.length() - 1]
+    let _ = stack.pop()
+    if visited.contains(frame.node) { continue }
+    visited.set(frame.node, true)
+    order.push(frame.node)
+    let edges = graph.out_edges(frame.node)
+    for offset in 0..<edges.length() {
+      let edge_id = edges[edges.length() - 1 - offset]
       let edge = graph.edge(edge_id) catch { _ => continue }
-      visit(graph, edge.to, visited, order)
+      if visited.contains(edge.to) { continue }
+      if frame.depth + 1 > max_depth { raise AlgorithmError::DepthLimit(max_depth) }
+      if expansions >= max_expansions { raise AlgorithmError::ExpansionLimit(max_expansions) }
+      expansions += 1
+      stack.push(DfsFrame::{ node: edge.to, depth: frame.depth + 1 })
     }
   }
-  visit(graph, start, visited, order)
   order
 }
 
@@ -100,6 +138,10 @@ pub fn connected_components(graph : @core.Graph) -> Array[Array[Int64]] {
   }
   components
 }
+
+pub extend AlgorithmError with Eq::{equal, not_equal}
+pub extend AlgorithmError with @debug.Debug::{to_repr}
+pub extend AlgorithmError with Show::{to_string, output}
 
 pub fn pagerank(
   graph : @core.Graph,

@@ -42,6 +42,7 @@ pub fn recover_wal(data : Bytes) -> WalRecovery
 ```mbt
 pub fn parse_cypher(input : String) -> Array[Clause] raise ParseError
 pub fn execute(graph : Graph, clauses : Array[Clause]) -> Array[Row] raise QueryError
+pub fn execute_with_options(graph : Graph, clauses : Array[Clause], options : ExecuteOptions) -> Array[Row] raise QueryError
 pub fn explain(graph : Graph, clauses : Array[Clause]) -> QueryPlan
 ```
 
@@ -56,19 +57,21 @@ ORDER BY score DESC LIMIT 10
 
 - 节点/关系模式、属性 map、比较/逻辑/算术、RETURN 别名、COUNT/SUM/AVG/MIN/MAX、ORDER BY、LIMIT、可变长路径。
 - ORDER BY 按 RETURN 别名排序。
+- `ExecuteOptions` 限制路径深度、展开节点、中间结果和关系去重数量；超限返回 `QueryError::DepthLimit` 或 `QueryError::Budget`。无 ORDER BY/聚合时 LIMIT 在匹配阶段提前停止。
 - 不支持完整 Cypher、写事务、OPTIONAL、UNION、WITH、存储过程。
 
 ## 算法（`@moongraph.algo`）
 
 ```mbt
 pub fn bfs(graph : Graph, start : Int64) -> Array[Int64]
-pub fn dfs(graph : Graph, start : Int64) -> Array[Int64]
+pub fn dfs(graph : Graph, start : Int64) -> Array[Int64] raise AlgorithmError
+pub fn dfs_with_limits(graph : Graph, start : Int64, max_depth : Int, max_expansions : Int) -> Array[Int64] raise AlgorithmError
 pub fn shortest_path(graph : Graph, start : Int64, goal : Int64) -> Array[Int64]?
 pub fn connected_components(graph : Graph) -> Array[Array[Int64]]
 pub fn pagerank(graph : Graph, damping : Double, iterations : Int) -> HashMap[Int64, Double]
 ```
 
-连通分量按弱连通计算；PageRank 处理悬挂节点并按迭代次数收敛。
+连通分量按弱连通计算；PageRank 处理悬挂节点并按迭代次数收敛。DFS 使用显式栈，深度或展开数量超限返回 `AlgorithmError`。
 
 ## CLI
 
@@ -126,12 +129,14 @@ v2 协议：
 {
   "protocol": "moongraph-web-v2",
   "command": "import-csv",
-  "nodes": [{"id":"1","labels":["User"],"props":{"name":"Alice"},"name":"Alice","title":""}],
-  "edges": [{"id":"1","from":"1","to":"3","kind":"RATED","props":{"rating":5}}],
+  "nodes": [{"id":"1","labels":["User"],"props":{"name":"Alice","age":"30"},"int_props":["age"],"int_list_props":[],"name":"Alice","title":""}],
+  "edges": [{"id":"1","from":"1","to":"3","kind":"RATED","props":{"rating":"5"},"int_props":["rating"],"int_list_props":[]}],
   "counts": {"nodes": 1, "edges": 1},
   "errors": []
 }
 ```
+
+Web v2 中所有 ID 和 Int64 属性值均为十进制字符串；`int_props` / `int_list_props` 显式标记需恢复为 Int64 的字段，未标记字符串（包括 `"123"`）保持字符串。混合或嵌套列表使用 `int_list_indices` 按属性记录 Int64 元素路径，例如 `{"mixed":[[0],[2]]}` 表示 `mixed[0]` 与 `mixed[2]` 为 Int64；嵌套路径为 `[[0,1]]`。无效标记或越界路径返回导入错误，不静默改类型。浏览器往返与算法参数不经过 JavaScript Number。
 
 `query` 返回 `columns`、`rows`，以及核心 `QueryPlan`：
 

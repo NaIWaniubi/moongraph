@@ -44,9 +44,9 @@ test("结果行高亮优先使用行级数据并回退到汇总高亮", () => {
       { node_ids: [], edge_ids: [3] },
     ],
   };
-  assert.deepEqual(highlightForRow(result, 0), { node_ids: [1], edge_ids: [] });
-  assert.deepEqual(highlightForRow(result, 1), { node_ids: [], edge_ids: [3] });
-  assert.deepEqual(highlightForRow(result, 99), result.highlight);
+  assert.deepEqual(highlightForRow(result, 0), { node_ids: ["1"], edge_ids: [] });
+  assert.deepEqual(highlightForRow(result, 1), { node_ids: [], edge_ids: ["3"] });
+  assert.deepEqual(highlightForRow(result, 99), { node_ids: ["1", "2"], edge_ids: ["3"] });
   assert.deepEqual(highlightForRow({}, 0), { node_ids: [], edge_ids: [] });
 });
 

@@ -125,3 +125,12 @@ node test/web_node_check.mjs
 - 修复：JSON `Null` 构造、未使用 `mut`、Int64 属性序列化为 JSON 数字，保证 JSON 往返与 `rating >= 4` 查询类型一致。
 - 原始证据：`evidence/query-workbench-browser.json`、`query-workbench-desktop.png`、`query-workbench-mobile.png`。
 - 最终提交 clean clone：update/check/test 20/20/native/WASM/Node 14/14 + UI 5/5/crosscheck 3/3 全部通过。
+
+## 最终 critic 整改（2026-11-30）
+
+- 可变长路径改为显式栈，增加深度、展开节点、中间结果与关系预算；安全 `LIMIT` 在匹配阶段提前生效。
+- DFS 改为显式栈并增加深度/展开预算，超限返回受控 `AlgorithmError`。
+- Int64 ID、属性、算法结果与高亮统一输出十进制字符串；`int_props`、`int_list_props`、`int_list_indices` 元数据保留 Int/字符串、纯 Int 列表、混合与嵌套列表类型。
+- 修复有节点时空状态遮罩仍显示的问题。
+- 主线程串行复验：check 通过；MoonBit 36/36；native/WASM 211,610 字节；Node 33/33；NetworkX/Cypher/WAL 3/3。
+- 原始日志：`evidence/review-fix-gates.log`。

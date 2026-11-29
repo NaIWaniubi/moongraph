@@ -1,5 +1,5 @@
 import { createRuntime } from "./runtime.js";
-import { clampZoom, createLayout, formatValue, highlightForRow, nodeLabel } from "./ui-core.mjs";
+import { algorithmArguments, clampZoom, createLayout, formatValue, graphEmptyHidden, highlightForRow, nodeLabel, normalizeGraphIds } from "./ui-core.mjs";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEW_WIDTH = 900;
@@ -253,7 +253,7 @@ function renderGraph() {
   state.nodeElements.clear();
   state.edgeElements.clear();
   ui.graphViewport.replaceChildren();
-  ui.graphEmpty.hidden = Boolean(state.graph?.nodes.length);
+  ui.graphEmpty.hidden = graphEmptyHidden(state.graph);
 
   if (!state.graph) return;
   for (const edge of state.graph.edges) {
@@ -359,9 +359,9 @@ function updateStats() {
 }
 
 function loadGraph(graph, source) {
-  state.graph = graph;
+  state.graph = normalizeGraphIds(graph);
   state.source = source;
-  state.positions = createLayout(graph.nodes ?? [], VIEW_WIDTH, VIEW_HEIGHT);
+  state.positions = createLayout(state.graph.nodes ?? [], VIEW_WIDTH, VIEW_HEIGHT);
   state.selectedNodeId = null;
   state.highlight = { node_ids: [], edge_ids: [] };
   state.queryResult = null;
@@ -472,16 +472,13 @@ async function runQuery() {
 }
 
 function algoArguments() {
-  const name = ui.algoName.value;
-  if (name === "pagerank") {
-    return {
-      iterations: Number(ui.algoIterations.value),
-      damping: Number(ui.algoDamping.value),
-    };
-  }
-  if (name === "bfs" || name === "dfs") return { start: Number(ui.algoStart.value) };
-  if (name === "shortest") return { start: Number(ui.algoStart.value), goal: Number(ui.algoGoal.value) };
-  return {};
+  return algorithmArguments({
+    name: ui.algoName.value,
+    start: ui.algoStart.value,
+    goal: ui.algoGoal.value,
+    iterations: ui.algoIterations.value,
+    damping: ui.algoDamping.value,
+  });
 }
 
 function updateAlgoFields() {

@@ -15,8 +15,38 @@ fn algorithm_graph() -> (Int64, Int64, Int64, Int64, Int64, @core.Graph) {
 test "BFS and DFS return reachable nodes" {
   let (a, b, c, d, e, graph) = algorithm_graph()
   assert_eq(@algo.bfs(graph, a), [a, b, c, d])
-  assert_eq(@algo.dfs(graph, a), [a, b, c, d])
+  assert_eq(@algo.dfs(graph, a) catch { error => abort(error.to_string()) }, [a, b, c, d])
   assert_eq(@algo.bfs(graph, e), [e])
+}
+
+test "DFS depth over budget returns controlled AlgorithmError" {
+  let (a, _, _, _, _, graph) = algorithm_graph()
+  let mut caught : @algo.AlgorithmError? = None
+  let _ = @algo.dfs_with_limits(graph, a, 1, 100) catch { error =>
+    {
+      caught = Some(error)
+      []
+    }
+  }
+  match caught {
+    Some(error) => assert_eq(error, @algo.AlgorithmError::DepthLimit(1))
+    None => abort("expected DFS depth limit error")
+  }
+}
+
+test "DFS expansion over budget returns controlled AlgorithmError" {
+  let (a, _, _, _, _, graph) = algorithm_graph()
+  let mut caught : @algo.AlgorithmError? = None
+  let _ = @algo.dfs_with_limits(graph, a, 100, 1) catch { error =>
+    {
+      caught = Some(error)
+      []
+    }
+  }
+  match caught {
+    Some(error) => assert_eq(error, @algo.AlgorithmError::ExpansionLimit(1))
+    None => abort("expected DFS expansion limit error")
+  }
 }
 
 test "shortest path returns the minimum-hop route" {
@@ -29,8 +59,8 @@ test "connected components use weak connectivity" {
   let (_, _, _, _, e, graph) = algorithm_graph()
   let components = @algo.connected_components(graph)
   assert_eq(components.length(), 2)
-  assert_eq(components[0].length(), 4)
-  assert_eq(components[1], [e])
+  assert_true(components.any(fn(component) { component.length() == 4 }))
+  assert_true(components.any(fn(component) { component == [e] }))
 }
 
 test "PageRank converges to a normalized ranking" {

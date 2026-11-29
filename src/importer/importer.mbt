@@ -17,27 +17,133 @@ fn invalid(message : String) -> ImportError {
   ImportError::Invalid(message)
 }
 
-fn value_from_json(json : Json) -> @core.Value raise ImportError {
+fn value_from_json(json : Json, integer_strings : Bool) -> @core.Value raise ImportError {
   match json {
     Null => @core.Null
-    Number(value, ..) => @core.Float(value)
-    String(value) => @core.Str(value)
+    Number(value, ..) => {
+      if value >= -9_007_199_254_740_991.0 && value <= 9_007_199_254_740_991.0 {
+        let integer = value.to_int64()
+        if integer.to_double() == value { return @core.Int(integer) }
+      }
+      @core.Float(value)
+    }
+    String(value) => {
+      if !integer_strings { return @core.Str(value) }
+      let parsed = @string.parse_int64(value) catch { _ => raise invalid("marked integer property is not an Int64 decimal string") }
+      if parsed.to_string() != value { raise invalid("marked integer property is not a canonical Int64 decimal string") }
+      @core.Int(parsed)
+    }
     True => @core.Bool(true)
     False => @core.Bool(false)
     Array(values) => {
       let converted : Array[@core.Value] = []
-      for value in values { converted.push(value_from_json(value)) }
+      for value in values { converted.push(value_from_json(value, integer_strings)) }
       @core.List(converted)
     }
     Object(_) => raise invalid("nested property objects are not supported")
   }
 }
 
-fn props_from_json(json : Json) -> @hashmap.HashMap[String, @core.Value] raise ImportError {
+fn string_array_field(json : Json?, name : String) -> Array[String] raise ImportError {
+  match json {
+    None => []
+    Some(Array(values)) => {
+      let result : Array[String] = []
+      for value in values { result.push(string_field(value, name)) }
+      result
+    }
+    Some(_) => raise invalid(name + " must be a string array")
+  }
+}
+
+fn int_list_indices(json : Json?) -> Map[String, Array[Array[Int]]] raise ImportError {
+  match json {
+    None => Map([])
+    Some(Object(fields)) => {
+      let result : Map[String, Array[Array[Int]]] = Map([])
+      for entry in fields {
+        let paths_json = match entry.1 { Array(values) => values; _ => raise invalid("int_list_indices entries must be arrays") }
+        let paths : Array[Array[Int]] = []
+        for path_json in paths_json {
+          let indices_json = match path_json { Array(values) => values; _ => raise invalid("int_list_indices paths must be arrays") }
+          if indices_json.length() == 0 { raise invalid("int_list_indices paths must not be empty") }
+          let path : Array[Int] = []
+          for index_json in indices_json {
+            match index_json {
+              Number(value, ..) => {
+                let index = value.to_int()
+                if index < 0 || index.to_double() != value { raise invalid("int_list_indices must contain non-negative integer indices") }
+                path.push(index)
+              }
+              _ => raise invalid("int_list_indices must contain non-negative integer indices")
+            }
+          }
+          paths.push(path)
+        }
+        result[entry.0] = paths
+      }
+      result
+    }
+    Some(_) => raise invalid("int_list_indices must be an object")
+  }
+}
+
+fn restore_int_path(value : @core.Value, path : Array[Int], offset : Int) -> @core.Value raise ImportError {
+  if offset == path.length() {
+    match value {
+      @core.Int(_) => value
+      @core.Str(text) => {
+        let parsed = @string.parse_int64(text) catch { _ => raise invalid("int_list_indices path is not an Int64 decimal string") }
+        if parsed.to_string() != text { raise invalid("int_list_indices path is not a canonical Int64 decimal string") }
+        @core.Int(parsed)
+      }
+      _ => raise invalid("int_list_indices path does not point to an integer")
+    }
+  } else {
+    match value {
+      @core.List(values) => {
+        let index = path[offset]
+        if index < 0 || index >= values.length() { raise invalid("int_list_indices path is out of range") }
+        values[index] = restore_int_path(values[index], path, offset + 1)
+        value
+      }
+      _ => raise invalid("int_list_indices path does not point to a list")
+    }
+  }
+}
+
+fn props_from_json(
+  json : Json,
+  int_props : Json?,
+  int_list_props : Json?,
+  list_indices : Json?,
+) -> @hashmap.HashMap[String, @core.Value] raise ImportError {
   match json {
     Object(fields) => {
+      let int_names = string_array_field(int_props, "int_props")
+      let int_list_names = string_array_field(int_list_props, "int_list_props")
+      let indexed_paths = int_list_indices(list_indices)
+      for name in int_names {
+        if !fields.contains(name) { raise invalid("unknown int_props entry: " + name) }
+      }
+      for name in int_list_names {
+        if !fields.contains(name) { raise invalid("unknown int_list_props entry: " + name) }
+      }
+      for entry in indexed_paths {
+        if !fields.contains(entry.0) { raise invalid("unknown int_list_indices entry: " + entry.0) }
+      }
       let props : @hashmap.HashMap[String, @core.Value] = @hashmap.HashMap([])
-      for entry in fields { props.set(entry.0, value_from_json(entry.1)) }
+      for entry in fields {
+        let integer_strings = int_names.contains(entry.0) || int_list_names.contains(entry.0)
+        let mut converted = value_from_json(entry.1, integer_strings)
+        match indexed_paths.get(entry.0) {
+          Some(paths) => {
+            for path in paths { converted = restore_int_path(converted, path, 0) }
+          }
+          None => ()
+        }
+        props.set(entry.0, converted)
+      }
       props
     }
     _ => raise invalid("properties must be a JSON object")
@@ -47,12 +153,15 @@ fn props_from_json(json : Json) -> @hashmap.HashMap[String, @core.Value] raise I
 fn props_from_text(text : String) -> @hashmap.HashMap[String, @core.Value] raise ImportError {
   if text == "" { return @hashmap.HashMap([]) }
   let json = @json.parse(text) catch { _ => raise invalid("invalid properties JSON") }
-  props_from_json(json)
+  props_from_json(json, None, None, None)
 }
 
 fn id_from_json(json : Json, name : String) -> Int64 raise ImportError {
   match json {
     Number(value, ..) => {
+      if value < -9_007_199_254_740_991.0 || value > 9_007_199_254_740_991.0 {
+        raise invalid(name + " must be an Int64 decimal string")
+      }
       let id = value.to_int64()
       if id.to_double() != value { raise invalid(name + " must be an integer") }
       id
@@ -93,7 +202,10 @@ fn add_json_node(graph : @core.Graph, json : Json) -> Unit raise ImportError {
   let id = id_from_json(id_json, "node id")
   if graph.nodes.contains(id) { raise invalid("duplicate node id: " + id.to_string()) }
   let labels = labels_from_json(fields.get("labels"))
-  let props = match fields.get("props") { Some(value) => props_from_json(value); None => @hashmap.HashMap([]) }
+  let props = match fields.get("props") {
+    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))
+    None => @hashmap.HashMap([])
+  }
   graph.add_node_with_id(id, labels, props)
 }
 
@@ -104,7 +216,10 @@ fn add_json_edge(graph : @core.Graph, json : Json) -> Unit raise ImportError {
   let to = id_from_json(match fields.get("to") { Some(value) => value; None => raise invalid("edge to is required") }, "edge to")
   let kind = string_field(match fields.get("kind") { Some(value) => value; None => raise invalid("edge kind is required") }, "edge kind")
   if graph.edges.contains(id) { raise invalid("duplicate edge id: " + id.to_string()) }
-  let props = match fields.get("props") { Some(value) => props_from_json(value); None => @hashmap.HashMap([]) }
+  let props = match fields.get("props") {
+    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))
+    None => @hashmap.HashMap([])
+  }
   graph.add_edge_with_id(id, from, to, kind, props) catch { error => raise invalid(error.to_string()) }
 }
 

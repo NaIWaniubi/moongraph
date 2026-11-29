@@ -11,6 +11,46 @@ fn clone_binding(binding : @hashmap.HashMap[String, Entity]) -> @hashmap.HashMap
   binding.copy()
 }
 
+priv struct MatchBudget {
+  options : ExecuteOptions
+  mut expanded_nodes : Int
+  mut intermediate_results : Int
+  relationships : @hashmap.HashMap[Int64, Bool]
+}
+
+fn MatchBudget::new(options : ExecuteOptions) -> MatchBudget {
+  { options: options, expanded_nodes: 0, intermediate_results: 0, relationships: @hashmap.HashMap([]) }
+}
+
+fn MatchBudget::expand_node(self : MatchBudget) -> Unit raise QueryError {
+  if self.expanded_nodes >= self.options.max_expansions {
+    raise QueryError::Budget("expanded nodes")
+  }
+  self.expanded_nodes += 1
+}
+
+fn MatchBudget::record_result(self : MatchBudget) -> Unit raise QueryError {
+  if self.intermediate_results >= self.options.max_results {
+    raise QueryError::Budget("intermediate results")
+  }
+  self.intermediate_results += 1
+}
+
+fn MatchBudget::track_relationship(self : MatchBudget, edge_id : Int64) -> Unit raise QueryError {
+  if self.relationships.contains(edge_id) { return }
+  if self.relationships.length() >= self.options.max_relationships {
+    raise QueryError::Budget("relationships")
+  }
+  self.relationships.set(edge_id, true)
+}
+
+priv struct PathFrame {
+  current : Int64
+  binding : @hashmap.HashMap[String, Entity]
+  depth : Int
+  relations : @hashmap.HashMap[Int64, Bool]
+}
+
 fn value_of(entity : Entity) -> @core.Value {
   match entity {
     Node(id) => @core.Int(id)
@@ -151,22 +191,37 @@ fn node_candidates(
   graph : @core.Graph,
   binding : @hashmap.HashMap[String, Entity],
   pattern : NodePattern,
-) -> Array[Int64] {
+  budget : MatchBudget,
+  limit : Int?,
+) -> Array[Int64] raise QueryError {
   match binding.get(pattern.variable) {
-    Some(Node(id)) => if node_matches(graph, id, pattern) { [id] } else { [] }
+    Some(Node(id)) => {
+      budget.expand_node()
+      if node_matches(graph, id, pattern) { [id] } else { [] }
+    }
     Some(_) => []
     None => {
-      if pattern.labels.length() > 0 {
+      let candidates = if pattern.labels.length() > 0 {
         let label = pattern.labels[0]
-        let mut candidates = graph.nodes_with_label(label)
+        let mut indexed = graph.nodes_with_label(label)
         for entry in pattern.props {
-          candidates = graph.nodes_with_property(label, entry.0, entry.1)
+          indexed = graph.nodes_with_property(label, entry.0, entry.1)
           break
         }
-        candidates.filter(fn(id) { node_matches(graph, id, pattern) })
+        indexed
       } else {
-        graph.nodes.keys().to_array().filter(fn(id) { node_matches(graph, id, pattern) })
+        graph.nodes.keys().to_array()
       }
+      let matched : Array[Int64] = []
+      for id in candidates {
+        budget.expand_node()
+        if node_matches(graph, id, pattern) { matched.push(id) }
+        match limit {
+          Some(value) if matched.length() >= value => break
+          _ => ()
+        }
+      }
+      matched
     }
   }
 }
@@ -183,17 +238,53 @@ fn walk_paths(
   target_var : String,
   binding : @hashmap.HashMap[String, Entity],
   depth : Int,
+  relations : @hashmap.HashMap[Int64, Bool],
   output : Array[@hashmap.HashMap[String, Entity]],
-) -> Unit {
-  if depth >= pattern.min { output.push(binding) }
-  if depth >= pattern.max { return }
-  for edge_id in graph.out_edges(current) {
-    if !edge_matches(graph, edge_id, current, pattern) { continue }
-    let edge = graph.edge(edge_id) catch { _ => continue }
-    let next = clone_binding(binding)
-    match pattern.variable { Some(name) => next.set(name, Entity::Edge(edge_id)); None => () }
-    next.set(target_var, Entity::Node(edge.to))
-    walk_paths(graph, edge.to, pattern, target_var, next, depth + 1, output)
+  budget : MatchBudget,
+  limit : Int?,
+) -> Unit raise QueryError {
+  if pattern.max > budget.options.max_depth {
+    raise QueryError::DepthLimit(budget.options.max_depth)
+  }
+  budget.expand_node()
+  let stack : Array[PathFrame] = [PathFrame::{
+    current: current,
+    binding: binding,
+    depth: depth,
+    relations: relations,
+  }]
+  while stack.length() > 0 {
+    let frame = stack[stack.length() - 1]
+    let _ = stack.pop()
+    if frame.depth >= pattern.min {
+      budget.record_result()
+      output.push(frame.binding)
+      match limit {
+        Some(value) if output.length() >= value => return
+        _ => ()
+      }
+    }
+    if frame.depth >= pattern.max { continue }
+    let edges = graph.out_edges(frame.current)
+    for offset in 0..<edges.length() {
+      let edge_id = edges[edges.length() - 1 - offset]
+      budget.track_relationship(edge_id)
+      if frame.relations.contains(edge_id) { continue }
+      if !edge_matches(graph, edge_id, frame.current, pattern) { continue }
+      let edge = graph.edge(edge_id) catch { _ => continue }
+      let next = clone_binding(frame.binding)
+      match pattern.variable { Some(name) => next.set(name, Entity::Edge(edge_id)); None => () }
+      next.set(target_var, Entity::Node(edge.to))
+      let next_relations = frame.relations.copy()
+      next_relations.set(edge_id, true)
+      budget.expand_node()
+      stack.push(PathFrame::{
+        current: edge.to,
+        binding: next,
+        depth: frame.depth + 1,
+        relations: next_relations,
+      })
+    }
   }
 }
 
@@ -201,16 +292,27 @@ fn match_pattern(
   graph : @core.Graph,
   pattern : Pattern,
   initial : Array[@hashmap.HashMap[String, Entity]],
-) -> Array[@hashmap.HashMap[String, Entity]] {
+  budget : MatchBudget,
+  limit : Int?,
+) -> Array[@hashmap.HashMap[String, Entity]] raise QueryError {
   let mut bindings = initial
   for node_index in 0..<pattern.nodes.length() {
     let node_pattern = pattern.nodes[node_index]
     let next : Array[@hashmap.HashMap[String, Entity]] = []
     for binding in bindings {
-      for id in node_candidates(graph, binding, node_pattern) {
+      for id in node_candidates(graph, binding, node_pattern, budget, limit) {
         let extended = clone_binding(binding)
         extended.set(node_pattern.variable, Entity::Node(id))
+        budget.record_result()
         next.push(extended)
+        match limit {
+          Some(value) if next.length() >= value => break
+          _ => ()
+        }
+      }
+      match limit {
+        Some(value) if next.length() >= value => break
+        _ => ()
       }
     }
     bindings = next
@@ -220,22 +322,50 @@ fn match_pattern(
       let after_edge : Array[@hashmap.HashMap[String, Entity]] = []
       for binding in bindings {
         let current = match binding.get(node_pattern.variable) { Some(Node(id)) => id; _ => continue }
+        let initial_relations : @hashmap.HashMap[Int64, Bool] = @hashmap.HashMap([])
+        let mut initial_depth = 0
+        let mut initial_binding = binding
         match edge_pattern.variable {
           Some(name) => match binding.get(name) {
             Some(Entity::Edge(edge_id)) => {
-              if edge_matches(graph, edge_id, current, edge_pattern) {
-                let edge = graph.edge(edge_id) catch { _ => continue }
-                let extended = clone_binding(binding)
-                extended.set(target_var, Entity::Node(edge.to))
-                walk_paths(graph, edge.to, edge_pattern, target_var, extended, 1, after_edge)
-              }
+              budget.track_relationship(edge_id)
+              if !edge_matches(graph, edge_id, current, edge_pattern) { continue }
+              let edge = graph.edge(edge_id) catch { _ => continue }
+              initial_binding = clone_binding(binding)
+              initial_binding.set(target_var, Entity::Node(edge.to))
+              initial_relations.set(edge_id, true)
+              initial_depth = 1
             }
-            _ => walk_paths(graph, current, edge_pattern, target_var, binding, 0, after_edge)
+            _ => ()
           }
-          None => walk_paths(graph, current, edge_pattern, target_var, binding, 0, after_edge)
+          None => ()
+        }
+        walk_paths(
+          graph,
+          if initial_depth == 1 {
+            match initial_binding.get(target_var) { Some(Node(id)) => id; _ => current }
+          } else {
+            current
+          },
+          edge_pattern,
+          target_var,
+          initial_binding,
+          initial_depth,
+          initial_relations,
+          after_edge,
+          budget,
+          limit,
+        )
+        match limit {
+          Some(value) if after_edge.length() >= value => break
+          _ => ()
         }
       }
       bindings = after_edge
+    }
+    match limit {
+      Some(value) if bindings.length() >= value => break
+      _ => ()
     }
   }
   bindings
@@ -379,22 +509,62 @@ fn binding_matches(
 }
 
 pub fn execute(graph : @core.Graph, clauses : Array[Clause]) -> Array[Row] raise QueryError {
+  execute_with_options(graph, clauses, ExecuteOptions::default())
+}
+
+pub fn execute_with_options(
+  graph : @core.Graph,
+  clauses : Array[Clause],
+  options : ExecuteOptions,
+) -> Array[Row] raise QueryError {
   let mut bindings = [empty_binding()]
   let mut return_items : Array[ReturnItem]? = None
   let mut ordering : Array[(String, Bool)] = []
   let mut limit : Int? = None
+  let mut needs_full_scan = false
   for clause in clauses {
     match clause {
-      Match(patterns) => {
-        for pattern in patterns { bindings = match_pattern(graph, pattern, bindings) }
+      Return(items) => {
+        if items.any(fn(item) { contains_aggregate(item.expr) }) { needs_full_scan = true }
+        return_items = Some(items)
       }
-      Where(expr) => bindings = bindings.filter(fn(binding) { binding_matches(graph, binding, expr) })
-      Return(items) => return_items = Some(items)
-      OrderBy(items) => ordering = items
+      OrderBy(items) => {
+        ordering = items
+        needs_full_scan = true
+      }
       Limit(value) => limit = Some(value)
+      _ => ()
     }
   }
   let items = match return_items { Some(items) => items; None => raise QueryError::NoReturn }
+  let early_limit = if needs_full_scan { None } else { limit }
+  let match_limit = if clauses.any(fn(clause) { match clause { Where(_) => true; _ => false } }) {
+    None
+  } else {
+    early_limit
+  }
+  let budget = MatchBudget::new(options)
+  for clause in clauses {
+    match clause {
+      Match(patterns) => {
+        if early_limit == Some(0) {
+          bindings = []
+        } else {
+          for pattern in patterns {
+            bindings = match_pattern(graph, pattern, bindings, budget, match_limit)
+          }
+        }
+      }
+      Where(expr) => {
+        bindings = bindings.filter(fn(binding) { binding_matches(graph, binding, expr) })
+        match early_limit {
+          Some(value) => bindings = bindings[0:value.min(bindings.length())].to_owned()
+          None => ()
+        }
+      }
+      _ => ()
+    }
+  }
   let rows = project_rows(graph, bindings, items)
   let sorted = if ordering.length() > 0 { sort_rows(rows, ordering) } else { rows }
   match limit {

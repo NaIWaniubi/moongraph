@@ -206,7 +206,11 @@ fn command_algo(args : Array[String]) -> Unit {
     }
     "bfs" | "dfs" => {
       let start = @string.parse_int64(match option(args, "--start") { Some(value) => value; None => fail("--start is required") }) catch { _ => fail("invalid start") }
-      let order = if name == "bfs" { @algo.bfs(graph, start) } else { @algo.dfs(graph, start) }
+      let order = if name == "bfs" {
+        @algo.bfs(graph, start)
+      } else {
+        @algo.dfs(graph, start) catch { error => fail(error.to_string()) }
+      }
       result["order"] = Json::array(order.map(fn(id) { @json.to_json(id) }))
     }
     "shortest" => {

@@ -10,6 +10,10 @@ export function nodeLabel(node) {
   return String(node?.props?.title ?? node?.props?.name ?? node?.id ?? "");
 }
 
+export function graphEmptyHidden(graph) {
+  return (graph?.nodes?.length ?? 0) > 0;
+}
+
 export function createLayout(nodes, width, height) {
   const layout = new Map();
   const count = nodes.length;
@@ -43,12 +47,57 @@ export function createLayout(nodes, width, height) {
   return layout;
 }
 
+export function normalizeId(value) {
+  if (typeof value === "string" && /^-?(0|[1-9]\d*)$/.test(value)) {
+    const parsed = BigInt(value);
+    if (parsed < -(1n << 63n) || parsed > (1n << 63n) - 1n) {
+      throw new Error("ID must be an Int64 decimal string");
+    }
+    return value;
+  }
+  if (typeof value === "bigint") {
+    if (value < -(1n << 63n) || value > (1n << 63n) - 1n) {
+      throw new Error("ID must be an Int64 decimal string");
+    }
+    return value.toString();
+  }
+  if (typeof value === "number" && Number.isSafeInteger(value)) return String(value);
+  throw new Error("ID must be a safe integer or an Int64 decimal string");
+}
+
+export function normalizeGraphIds(graph) {
+  return {
+    ...graph,
+    nodes: (graph?.nodes ?? []).map((node) => ({ ...node, id: normalizeId(node.id) })),
+    edges: (graph?.edges ?? []).map((edge) => ({
+      ...edge,
+      id: normalizeId(edge.id),
+      from: normalizeId(edge.from),
+      to: normalizeId(edge.to),
+    })),
+  };
+}
+
+function normalizeHighlight(highlight) {
+  return {
+    node_ids: (highlight?.node_ids ?? []).map(normalizeId),
+    edge_ids: (highlight?.edge_ids ?? []).map(normalizeId),
+  };
+}
+
 export function highlightForRow(result, index) {
   const row = result?.row_highlights?.[index];
-  if (row && Array.isArray(row.node_ids) && Array.isArray(row.edge_ids)) return row;
+  if (row && Array.isArray(row.node_ids) && Array.isArray(row.edge_ids)) return normalizeHighlight(row);
   const all = result?.highlight;
-  if (all && Array.isArray(all.node_ids) && Array.isArray(all.edge_ids)) return all;
+  if (all && Array.isArray(all.node_ids) && Array.isArray(all.edge_ids)) return normalizeHighlight(all);
   return { node_ids: [], edge_ids: [] };
+}
+
+export function algorithmArguments({ name, start, goal, iterations, damping }) {
+  if (name === "pagerank") return { iterations: Number(iterations), damping: Number(damping) };
+  if (name === "bfs" || name === "dfs") return { start: normalizeId(start) };
+  if (name === "shortest") return { start: normalizeId(start), goal: normalizeId(goal) };
+  return {};
 }
 
 export function formatValue(value) {

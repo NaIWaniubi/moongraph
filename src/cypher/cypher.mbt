@@ -60,6 +60,17 @@ pub(all) struct Row {
   values : Array[@core.Value]
 } derive(Eq, Debug)
 
+pub(all) struct ExecuteOptions {
+  max_depth : Int
+  max_expansions : Int
+  max_results : Int
+  max_relationships : Int
+} derive(Eq, Debug)
+
+pub fn ExecuteOptions::default() -> ExecuteOptions {
+  { max_depth: 128, max_expansions: 10_000, max_results: 10_000, max_relationships: 10_000 }
+}
+
 pub(all) suberror ParseError {
   Failure(String, Int)
 } derive(Eq, Debug)
@@ -79,6 +90,8 @@ pub(all) suberror QueryError {
   Name(String)
   Aggregate(String)
   NoReturn
+  DepthLimit(Int)
+  Budget(String)
 } derive(Eq, Debug)
 
 pub impl Show for QueryError with fn output(self : QueryError, logger : &Logger) -> Unit {
@@ -87,6 +100,8 @@ pub impl Show for QueryError with fn output(self : QueryError, logger : &Logger)
     Name(name) => { logger.write_string("unknown name: "); logger.write_string(name) }
     Aggregate(message) => { logger.write_string("aggregate error: "); logger.write_string(message) }
     NoReturn => logger.write_string("query has no RETURN clause")
+    DepthLimit(limit) => { logger.write_string("path depth limit exceeded: "); logger.write_string(limit.to_string()) }
+    Budget(kind) => { logger.write_string("query budget exceeded: "); logger.write_string(kind) }
   }
 }
 
@@ -524,6 +539,8 @@ pub extend ParseError with Show::{to_string, output}
 pub extend QueryError with Eq::{equal, not_equal}
 pub extend QueryError with @debug.Debug::{to_repr}
 pub extend QueryError with Show::{to_string, output}
+pub extend ExecuteOptions with Eq::{equal, not_equal}
+pub extend ExecuteOptions with @debug.Debug::{to_repr}
 pub extend QueryPlan with Eq::{equal, not_equal}
 pub extend QueryPlan with @debug.Debug::{to_repr}
 pub extend Token with Eq::{equal, not_equal}
