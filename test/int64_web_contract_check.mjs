@@ -49,7 +49,8 @@ test("explicit int_props metadata preserves Int64 versus numeric-looking strings
   assert.match(importer, /if !integer_strings \{ return @core\.Str\(value\) \}/);
   assert.match(importer, /parsed\.to_string\(\) != value/);
   assert.match(importer, /int_names\.contains\(entry\.0\) \|\| int_list_names\.contains\(entry\.0\)/);
-  assert.match(importer, /integer\.to_double\(\) == value[\s\S]*?@core\.Int\(integer\)/);
+  assert.match(importer, /Number\(value, \.\.\) => @core\.Float\(value\)/);
+  assert.doesNotMatch(importer, /integer\.to_double\(\) == value[\s\S]*?@core\.Int\(integer\)/);
 });
 
 test("browser graph round-trip preserves IDs above 2^53 as strings", () => {

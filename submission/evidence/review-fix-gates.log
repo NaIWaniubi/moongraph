@@ -92,3 +92,780 @@ PASS networkx-algorithms
 PASS cypher-golden
 PASS wal-and-mutation
 moongraph crosscheck: 3/3 groups passed
+
+== follow-up Float type fix ==
+commit=092cb532c230292584c67bb0b223995be22db0b8
+Finished. moon: no work to do
+Artifacts:
+  MoonBitNine/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
+Finished. moon: ran 3 tasks, now up to date
+Artifacts:
+  MoonBitNine/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
+staged web/main.wasm (211532 bytes)
+ok 1 - empty state is visible only when the graph has no nodes
+ok 2 - graph-empty hidden rule overrides display grid
+2 passed, 0 failed
+✔ test\graph_empty_contract_check.mjs (315.5714ms)
+ok 1 - web protocol serializes every Int64 value and ID as a decimal string
+ok 2 - web algorithm IDs reject unsafe JSON numbers instead of converting through Double
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /integer\.to_double\(\) == value[\s\S]*?@core\.Int\(integer\)/. Input:
+
+'pub(all) suberror ImportError {\n' +
+  '  Invalid(String)\n' +
+  '} derive(Eq, Debug)\n' +
+  '\n' +
+  'pub impl Show for ImportError with fn output(self : ImportError, logger : &Logger) -> Unit {\n' +
+  '  match self {\n' +
+  '    Invalid(message) => logger.write_string(message)\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'pub(all) struct ImportResult {\n' +
+  '  graph : @core.Graph\n' +
+  '  errors : Array[String]\n' +
+  '} derive(Debug)\n' +
+  '\n' +
+  'fn invalid(message : String) -> ImportError {\n' +
+  '  ImportError::Invalid(message)\n' +
+  '}\n' +
+  '\n' +
+  'fn value_from_json(json : Json, integer_strings : Bool) -> @core.Value raise ImportError {\n' +
+  '  match json {\n' +
+  '    Null => @core.Null\n' +
+  '    Number(value, ..) => @core.Float(value)\n' +
+  '    String(value) => {\n' +
+  '      if !integer_strings { return @core.Str(value) }\n' +
+  '      let parsed = @string.parse_int64(value) catch { _ => raise invalid("marked integer property is not an Int64 decimal string") }\n' +
+  '      if parsed.to_string() != value { raise invalid("marked integer property is not a canonical Int64 decimal string") }\n' +
+  '      @core.Int(parsed)\n' +
+  '    }\n' +
+  '    True => @core.Bool(true)\n' +
+  '    False => @core.Bool(false)\n' +
+  '    Array(values) => {\n' +
+  '      let converted : Array[@core.Value] = []\n' +
+  '      for value in values { converted.push(value_from_json(value, integer_strings)) }\n' +
+  '      @core.List(converted)\n' +
+  '    }\n' +
+  '    Object(_) => raise invalid("nested property objects are not supported")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn string_array_field(json : Json?, name : String) -> Array[String] raise ImportError {\n' +
+  '  match json {\n' +
+  '    None => []\n' +
+  '    Some(Array(values)) => {\n' +
+  '      let result : Array[String] = []\n' +
+  '      for value in values { result.push(string_field(value, name)) }\n' +
+  '      result\n' +
+  '    }\n' +
+  '    Some(_) => raise invalid(name + " must be a string array")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn int_list_indices(json : Json?) -> Map[String, Array[Array[Int]]] raise ImportError {\n' +
+  '  match json {\n' +
+  '    None => Map([])\n' +
+  '    Some(Object(fields)) => {\n' +
+  '      let result : Map[String, Array[Array[Int]]] = Map([])\n' +
+  '      for entry in fields {\n' +
+  '        let paths_json = match entry.1 { Array(values) => values; _ => raise invalid("int_list_indices entries must be arrays") }\n' +
+  '        let paths : Array[Array[Int]] = []\n' +
+  '        for path_json in paths_json {\n' +
+  '          let indices_json = match path_json { Array(values) => values; _ => raise invalid("int_list_indices paths must be arrays") }\n' +
+  '          if indices_json.length() == 0 { raise invalid("int_list_indices paths must not be empty") }\n' +
+  '          let path : Array[Int] = []\n' +
+  '          for index_json in indices_json {\n' +
+  '            match index_json {\n' +
+  '              Number(value, ..) => {\n' +
+  '                let index = value.to_int()\n' +
+  '                if index < 0 || index.to_double() != value { raise invalid("int_list_indices must contain non-negative integer indices") }\n' +
+  '                path.push(index)\n' +
+  '              }\n' +
+  '              _ => raise invalid("int_list_indices must contain non-negative integer indices")\n' +
+  '            }\n' +
+  '          }\n' +
+  '          paths.push(path)\n' +
+  '        }\n' +
+  '        result[entry.0] = paths\n' +
+  '      }\n' +
+  '      result\n' +
+  '    }\n' +
+  '    Some(_) => raise invalid("int_list_indices must be an object")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn restore_int_path(value : @core.Value, path : Array[Int], offset : Int) -> @core.Value raise ImportError {\n' +
+  '  if offset == path.length() {\n' +
+  '    match value {\n' +
+  '      @core.Int(_) => value\n' +
+  '      @core.Str(text) => {\n' +
+  '        let parsed = @string.parse_int64(text) catch { _ => raise invalid("int_list_indices path is not an Int64 decimal string") }\n' +
+  '        if parsed.to_string() != text { raise invalid("int_list_indices path is not a canonical Int64 decimal string") }\n' +
+  '        @core.Int(parsed)\n' +
+  '      }\n' +
+  '      _ => raise invalid("int_list_indices path does not point to an integer")\n' +
+  '    }\n' +
+  '  } else {\n' +
+  '    match value {\n' +
+  '      @core.List(values) => {\n' +
+  '        let index = path[offset]\n' +
+  '        if index < 0 || index >= values.length() { raise invalid("int_list_indices path is out of range") }\n' +
+  '        values[index] = restore_int_path(values[index], path, offset + 1)\n' +
+  '        value\n' +
+  '      }\n' +
+  '      _ => raise invalid("int_list_indices path does not point to a list")\n' +
+  '    }\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn props_from_json(\n' +
+  '  json : Json,\n' +
+  '  int_props : Json?,\n' +
+  '  int_list_props : Json?,\n' +
+  '  list_indices : Json?,\n' +
+  ') -> @hashmap.HashMap[String, @core.Value] raise ImportError {\n' +
+  '  match json {\n' +
+  '    Object(fields) => {\n' +
+  '      let int_names = string_array_field(int_props, "int_props")\n' +
+  '      let int_list_names = string_array_field(int_list_props, "int_list_props")\n' +
+  '      let indexed_paths = int_list_indices(list_indices)\n' +
+  '      for name in int_names {\n' +
+  '        if !fields.contains(name) { raise invalid("unknown int_props entry: " + name) }\n' +
+  '      }\n' +
+  '      for name in int_list_names {\n' +
+  '        if !fields.contains(name) { raise invalid("unknown int_list_props entry: " + name) }\n' +
+  '      }\n' +
+  '      for entry in indexed_paths {\n' +
+  '        if !fields.contains(entry.0) { raise invalid("unknown int_list_indices entry: " + entry.0) }\n' +
+  '      }\n' +
+  '      let props : @hashmap.HashMap[String, @core.Value] = @hashmap.HashMap([])\n' +
+  '      for entry in fields {\n' +
+  '        let integer_strings = int_names.contains(entry.0) || int_list_names.contains(entry.0)\n' +
+  '        let mut converted = value_from_json(entry.1, integer_strings)\n' +
+  '        match indexed_paths.get(entry.0) {\n' +
+  '          Some(paths) => {\n' +
+  '            for path in paths { converted = restore_int_path(converted, path, 0) }\n' +
+  '          }\n' +
+  '          None => ()\n' +
+  '        }\n' +
+  '        props.set(entry.0, converted)\n' +
+  '      }\n' +
+  '      props\n' +
+  '    }\n' +
+  '    _ => raise invalid("properties must be a JSON object")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn props_from_text(text : String) -> @hashmap.HashMap[String, @core.Value] raise ImportError {\n' +
+  '  if text == "" { return @hashmap.HashMap([]) }\n' +
+  '  let json = @json.parse(text) catch { _ => raise invalid("invalid properties JSON") }\n' +
+  '  props_from_json(json, None, None, None)\n' +
+  '}\n' +
+  '\n' +
+  'fn id_from_json(json : Json, name : String) -> Int64 raise ImportError {\n' +
+  '  match json {\n' +
+  '    Number(value, ..) => {\n' +
+  '      if value < -9_007_199_254_740_991.0 || value > 9_007_199_254_740_991.0 {\n' +
+  '        raise invalid(name + " must be an Int64 decimal string")\n' +
+  '      }\n' +
+  '      let id = value.to_int64()\n' +
+  '      if id.to_double() != value { raise invalid(name + " must be an integer") }\n' +
+  '      id\n' +
+  '    }\n' +
+  '    String(value) => @string.parse_int64(value) catch { _ => raise invalid(name + " must be an integer") }\n' +
+  '    _ => raise invalid(name + " must be an integer")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn string_field(json : Json, name : String) -> String raise ImportError {\n' +
+  '  match json { String(value) => value; _ => raise invalid(name + " must be a string") }\n' +
+  '}\n' +
+  '\n' +
+  'fn labels_from_json(json : Json?) -> Array[String] raise ImportError {\n' +
+  '  match json {\n' +
+  '    None => []\n' +
+  '    Some(String(value)) => if value == "" { [] } else { value.split("|").map(fn(label) { label.to_owned() }).to_array() }\n' +
+  '    Some(Array(values)) => {\n' +
+  '      let labels : Array[String] = []\n' +
+  '      for value in values { labels.push(string_field(value, "label")) }\n' +
+  '      labels\n' +
+  '    }\n' +
+  '    Some(_) => raise invalid("labels must be a string or string array")\n' +
+  '  }\n' +
+  '}\n' +
+  '\n' +
+  'fn object_fields(json : Json, name : String) -> Map[String, Json] raise ImportError {\n' +
+  '  match json { Object(fields) => fields; _ => raise invalid(name + " must be a JSON object") }\n' +
+  '}\n' +
+  '\n' +
+  'fn array_field(json : Json, name : String) -> Array[Json] raise ImportError {\n' +
+  '  match json { Array(values) => values; _ => raise invalid(name + " must be a JSON array") }\n' +
+  '}\n' +
+  '\n' +
+  'fn add_json_node(graph : @core.Graph, json : Json) -> Unit raise ImportError {\n' +
+  '  let fields = object_fields(json, "node")\n' +
+  '  let id_json = match fields.get("id") { Some(value) => value; None => raise invalid("node id is required") }\n' +
+  '  let id = id_from_json(id_json, "node id")\n' +
+  '  if graph.nodes.contains(id) { raise invalid("duplicate node id: " + id.to_string()) }\n' +
+  '  let labels = labels_from_json(fields.get("labels"))\n' +
+  '  let props = match fields.get("props") {\n' +
+  '    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))\n' +
+  '    None => @hashmap.HashMap([])\n' +
+  '  }\n' +
+  '  graph.add_node_with_id(id, labels, props)\n' +
+  '}\n' +
+  '\n' +
+  'fn add_json_edge(graph : @core.Graph, json : Json) -> Unit raise ImportError {\n' +
+  '  let fields = object_fields(json, "edge")\n' +
+  '  let id = id_from_json(match fields.get("id") { Some(value) => value; None => raise invalid("edge id is required") }, "edge id")\n' +
+  '  let from = id_from_json(match fields.get("from") { Some(value) => value; None => raise invalid("edge from is required") }, "edge from")\n' +
+  '  let to = id_from_json(match fields.get("to") { Some(value) => value; None => raise invalid("edge to is required") }, "edge to")\n' +
+  '  let kind = string_field(match fields.get("kind") { Some(value) => value; None => raise invalid("edge kind is required") }, "edge kind")\n' +
+  '  if graph.edges.contains(id) { raise invalid("duplicate edge id: " + id.to_string()) }\n' +
+  '  let props = match fields.get("props") {\n' +
+  '    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))\n' +
+  '    None => @hashmap.HashMap([])\n' +
+  '  }\n' +
+  '  graph.add_edge_with_id(id, from, to, kind, props) catch { error => raise invalid(error.to_string()) }\n' +
+  '}\n' +
+  '\n' +
+  'pub fn import_graph_json(text : String) -> ImportResult {\n' +
+  '  let graph = @core.Graph::new()\n' +
+  '  let errors : Array[String] = []\n' +
+  '  let json = @json.parse(text) catch { _ =>\n' +
+  '    {\n' +
+  '      errors.push("invalid graph JSON")\n' +
+  '      return ImportResult::{ graph, errors }\n' +
+  '    }\n' +
+  '  }\n' +
+  '  let fields = object_fields(json, "graph") catch { error =>\n' +
+  '    {\n' +
+  '      errors.push(error.to_string())\n' +
+  '      return ImportResult::{ graph, errors }\n' +
+  '    }\n' +
+  '  }\n' +
+  '  let nodes = array_field(match fields.get("nodes") { Some(value) => value; None => Json::null() }, "nodes") catch { error =>\n' +
+  '    {\n' +
+  '      errors.push(error.to_string())\n' +
+  '      return ImportResult::{ graph, errors }\n' +
+  '    }\n' +
+  '  }\n' +
+  '  let edges = array_field(match fields.get("edges") { Some(value) => value; None => Json::null() }, "edges") catch { error =>\n' +
+  '    {\n' +
+  '      errors.push(error.to_string())\n' +
+  '      return ImportResult::{ graph, errors }\n' +
+  '    }\n' +
+  '  }\n' +
+  '  for node in nodes { add_json_node(graph, node) catch { error => errors.push("node: " + error.to_string()) } }\n' +
+  '  for edge in edges { add_json_edge(graph, edge) catch { error => errors.push("edge: " + err'... 3610 more characters
+
+    at file:///E:/myzcode/.zcode/workspace/draft-08a6eb77-4836-419f-8ccc-0091e02883d5/moonbit-nine/moongraph/test/int64_web_contract_check.mjs:52:10
+    at test (file:///E:/myzcode/.zcode/workspace/draft-08a6eb77-4836-419f-8ccc-0091e02883d5/moonbit-nine/moongraph/test/int64_web_contract_check.mjs:17:3)
+    at file:///E:/myzcode/.zcode/workspace/draft-08a6eb77-4836-419f-8ccc-0091e02883d5/moonbit-nine/moongraph/test/int64_web_contract_check.mjs:43:1 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'pub(all) suberror ImportError {\n' +
+    '  Invalid(String)\n' +
+    '} derive(Eq, Debug)\n' +
+    '\n' +
+    'pub impl Show for ImportError with fn output(self : ImportError, logger : &Logger) -> Unit {\n' +
+    '  match self {\n' +
+    '    Invalid(message) => logger.write_string(message)\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'pub(all) struct ImportResult {\n' +
+    '  graph : @core.Graph\n' +
+    '  errors : Array[String]\n' +
+    '} derive(Debug)\n' +
+    '\n' +
+    'fn invalid(message : String) -> ImportError {\n' +
+    '  ImportError::Invalid(message)\n' +
+    '}\n' +
+    '\n' +
+    'fn value_from_json(json : Json, integer_strings : Bool) -> @core.Value raise ImportError {\n' +
+    '  match json {\n' +
+    '    Null => @core.Null\n' +
+    '    Number(value, ..) => @core.Float(value)\n' +
+    '    String(value) => {\n' +
+    '      if !integer_strings { return @core.Str(value) }\n' +
+    '      let parsed = @string.parse_int64(value) catch { _ => raise invalid("marked integer property is not an Int64 decimal string") }\n' +
+    '      if parsed.to_string() != value { raise invalid("marked integer property is not a canonical Int64 decimal string") }\n' +
+    '      @core.Int(parsed)\n' +
+    '    }\n' +
+    '    True => @core.Bool(true)\n' +
+    '    False => @core.Bool(false)\n' +
+    '    Array(values) => {\n' +
+    '      let converted : Array[@core.Value] = []\n' +
+    '      for value in values { converted.push(value_from_json(value, integer_strings)) }\n' +
+    '      @core.List(converted)\n' +
+    '    }\n' +
+    '    Object(_) => raise invalid("nested property objects are not supported")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn string_array_field(json : Json?, name : String) -> Array[String] raise ImportError {\n' +
+    '  match json {\n' +
+    '    None => []\n' +
+    '    Some(Array(values)) => {\n' +
+    '      let result : Array[String] = []\n' +
+    '      for value in values { result.push(string_field(value, name)) }\n' +
+    '      result\n' +
+    '    }\n' +
+    '    Some(_) => raise invalid(name + " must be a string array")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn int_list_indices(json : Json?) -> Map[String, Array[Array[Int]]] raise ImportError {\n' +
+    '  match json {\n' +
+    '    None => Map([])\n' +
+    '    Some(Object(fields)) => {\n' +
+    '      let result : Map[String, Array[Array[Int]]] = Map([])\n' +
+    '      for entry in fields {\n' +
+    '        let paths_json = match entry.1 { Array(values) => values; _ => raise invalid("int_list_indices entries must be arrays") }\n' +
+    '        let paths : Array[Array[Int]] = []\n' +
+    '        for path_json in paths_json {\n' +
+    '          let indices_json = match path_json { Array(values) => values; _ => raise invalid("int_list_indices paths must be arrays") }\n' +
+    '          if indices_json.length() == 0 { raise invalid("int_list_indices paths must not be empty") }\n' +
+    '          let path : Array[Int] = []\n' +
+    '          for index_json in indices_json {\n' +
+    '            match index_json {\n' +
+    '              Number(value, ..) => {\n' +
+    '                let index = value.to_int()\n' +
+    '                if index < 0 || index.to_double() != value { raise invalid("int_list_indices must contain non-negative integer indices") }\n' +
+    '                path.push(index)\n' +
+    '              }\n' +
+    '              _ => raise invalid("int_list_indices must contain non-negative integer indices")\n' +
+    '            }\n' +
+    '          }\n' +
+    '          paths.push(path)\n' +
+    '        }\n' +
+    '        result[entry.0] = paths\n' +
+    '      }\n' +
+    '      result\n' +
+    '    }\n' +
+    '    Some(_) => raise invalid("int_list_indices must be an object")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn restore_int_path(value : @core.Value, path : Array[Int], offset : Int) -> @core.Value raise ImportError {\n' +
+    '  if offset == path.length() {\n' +
+    '    match value {\n' +
+    '      @core.Int(_) => value\n' +
+    '      @core.Str(text) => {\n' +
+    '        let parsed = @string.parse_int64(text) catch { _ => raise invalid("int_list_indices path is not an Int64 decimal string") }\n' +
+    '        if parsed.to_string() != text { raise invalid("int_list_indices path is not a canonical Int64 decimal string") }\n' +
+    '        @core.Int(parsed)\n' +
+    '      }\n' +
+    '      _ => raise invalid("int_list_indices path does not point to an integer")\n' +
+    '    }\n' +
+    '  } else {\n' +
+    '    match value {\n' +
+    '      @core.List(values) => {\n' +
+    '        let index = path[offset]\n' +
+    '        if index < 0 || index >= values.length() { raise invalid("int_list_indices path is out of range") }\n' +
+    '        values[index] = restore_int_path(values[index], path, offset + 1)\n' +
+    '        value\n' +
+    '      }\n' +
+    '      _ => raise invalid("int_list_indices path does not point to a list")\n' +
+    '    }\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn props_from_json(\n' +
+    '  json : Json,\n' +
+    '  int_props : Json?,\n' +
+    '  int_list_props : Json?,\n' +
+    '  list_indices : Json?,\n' +
+    ') -> @hashmap.HashMap[String, @core.Value] raise ImportError {\n' +
+    '  match json {\n' +
+    '    Object(fields) => {\n' +
+    '      let int_names = string_array_field(int_props, "int_props")\n' +
+    '      let int_list_names = string_array_field(int_list_props, "int_list_props")\n' +
+    '      let indexed_paths = int_list_indices(list_indices)\n' +
+    '      for name in int_names {\n' +
+    '        if !fields.contains(name) { raise invalid("unknown int_props entry: " + name) }\n' +
+    '      }\n' +
+    '      for name in int_list_names {\n' +
+    '        if !fields.contains(name) { raise invalid("unknown int_list_props entry: " + name) }\n' +
+    '      }\n' +
+    '      for entry in indexed_paths {\n' +
+    '        if !fields.contains(entry.0) { raise invalid("unknown int_list_indices entry: " + entry.0) }\n' +
+    '      }\n' +
+    '      let props : @hashmap.HashMap[String, @core.Value] = @hashmap.HashMap([])\n' +
+    '      for entry in fields {\n' +
+    '        let integer_strings = int_names.contains(entry.0) || int_list_names.contains(entry.0)\n' +
+    '        let mut converted = value_from_json(entry.1, integer_strings)\n' +
+    '        match indexed_paths.get(entry.0) {\n' +
+    '          Some(paths) => {\n' +
+    '            for path in paths { converted = restore_int_path(converted, path, 0) }\n' +
+    '          }\n' +
+    '          None => ()\n' +
+    '        }\n' +
+    '        props.set(entry.0, converted)\n' +
+    '      }\n' +
+    '      props\n' +
+    '    }\n' +
+    '    _ => raise invalid("properties must be a JSON object")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn props_from_text(text : String) -> @hashmap.HashMap[String, @core.Value] raise ImportError {\n' +
+    '  if text == "" { return @hashmap.HashMap([]) }\n' +
+    '  let json = @json.parse(text) catch { _ => raise invalid("invalid properties JSON") }\n' +
+    '  props_from_json(json, None, None, None)\n' +
+    '}\n' +
+    '\n' +
+    'fn id_from_json(json : Json, name : String) -> Int64 raise ImportError {\n' +
+    '  match json {\n' +
+    '    Number(value, ..) => {\n' +
+    '      if value < -9_007_199_254_740_991.0 || value > 9_007_199_254_740_991.0 {\n' +
+    '        raise invalid(name + " must be an Int64 decimal string")\n' +
+    '      }\n' +
+    '      let id = value.to_int64()\n' +
+    '      if id.to_double() != value { raise invalid(name + " must be an integer") }\n' +
+    '      id\n' +
+    '    }\n' +
+    '    String(value) => @string.parse_int64(value) catch { _ => raise invalid(name + " must be an integer") }\n' +
+    '    _ => raise invalid(name + " must be an integer")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn string_field(json : Json, name : String) -> String raise ImportError {\n' +
+    '  match json { String(value) => value; _ => raise invalid(name + " must be a string") }\n' +
+    '}\n' +
+    '\n' +
+    'fn labels_from_json(json : Json?) -> Array[String] raise ImportError {\n' +
+    '  match json {\n' +
+    '    None => []\n' +
+    '    Some(String(value)) => if value == "" { [] } else { value.split("|").map(fn(label) { label.to_owned() }).to_array() }\n' +
+    '    Some(Array(values)) => {\n' +
+    '      let labels : Array[String] = []\n' +
+    '      for value in values { labels.push(string_field(value, "label")) }\n' +
+    '      labels\n' +
+    '    }\n' +
+    '    Some(_) => raise invalid("labels must be a string or string array")\n' +
+    '  }\n' +
+    '}\n' +
+    '\n' +
+    'fn object_fields(json : Json, name : String) -> Map[String, Json] raise ImportError {\n' +
+    '  match json { Object(fields) => fields; _ => raise invalid(name + " must be a JSON object") }\n' +
+    '}\n' +
+    '\n' +
+    'fn array_field(json : Json, name : String) -> Array[Json] raise ImportError {\n' +
+    '  match json { Array(values) => values; _ => raise invalid(name + " must be a JSON array") }\n' +
+    '}\n' +
+    '\n' +
+    'fn add_json_node(graph : @core.Graph, json : Json) -> Unit raise ImportError {\n' +
+    '  let fields = object_fields(json, "node")\n' +
+    '  let id_json = match fields.get("id") { Some(value) => value; None => raise invalid("node id is required") }\n' +
+    '  let id = id_from_json(id_json, "node id")\n' +
+    '  if graph.nodes.contains(id) { raise invalid("duplicate node id: " + id.to_string()) }\n' +
+    '  let labels = labels_from_json(fields.get("labels"))\n' +
+    '  let props = match fields.get("props") {\n' +
+    '    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))\n' +
+    '    None => @hashmap.HashMap([])\n' +
+    '  }\n' +
+    '  graph.add_node_with_id(id, labels, props)\n' +
+    '}\n' +
+    '\n' +
+    'fn add_json_edge(graph : @core.Graph, json : Json) -> Unit raise ImportError {\n' +
+    '  let fields = object_fields(json, "edge")\n' +
+    '  let id = id_from_json(match fields.get("id") { Some(value) => value; None => raise invalid("edge id is required") }, "edge id")\n' +
+    '  let from = id_from_json(match fields.get("from") { Some(value) => value; None => raise invalid("edge from is required") }, "edge from")\n' +
+    '  let to = id_from_json(match fields.get("to") { Some(value) => value; None => raise invalid("edge to is required") }, "edge to")\n' +
+    '  let kind = string_field(match fields.get("kind") { Some(value) => value; None => raise invalid("edge kind is required") }, "edge kind")\n' +
+    '  if graph.edges.contains(id) { raise invalid("duplicate edge id: " + id.to_string()) }\n' +
+    '  let props = match fields.get("props") {\n' +
+    '    Some(value) => props_from_json(value, fields.get("int_props"), fields.get("int_list_props"), fields.get("int_list_indices"))\n' +
+    '    None => @hashmap.HashMap([])\n' +
+    '  }\n' +
+    '  graph.add_edge_with_id(id, from, to, kind, props) catch { error => raise invalid(error.to_string()) }\n' +
+    '}\n' +
+    '\n' +
+    'pub fn import_graph_json(text : String) -> ImportResult {\n' +
+    '  let graph = @core.Graph::new()\n' +
+    '  let errors : Array[String] = []\n' +
+    '  let json = @json.parse(text) catch { _ =>\n' +
+    '    {\n' +
+    '      errors.push("invalid graph JSON")\n' +
+    '      return ImportResult::{ graph, errors }\n' +
+    '    }\n' +
+    '  }\n' +
+    '  let fields = object_fields(json, "graph") catch { error =>\n' +
+    '    {\n' +
+    '      errors.push(error.to_string())\n' +
+    '      return ImportResult::{ graph, errors }\n' +
+    '    }\n' +
+    '  }\n' +
+    '  let nodes = array_field(match fields.get("nodes") { Some(value) => value; None => Json::null() }, "nodes") catch { error =>\n' +
+    '    {\n' +
+    '      errors.push(error.to_string())\n' +
+    '      return ImportResult::{ graph, errors }\n' +
+    '    }\n' +
+    '  }\n' +
+    '  let edges = array_field(match fields.get("edges") { Some(value) => value; None => Json::null() }, "edges") catch { error =>\n' +
+    '    {\n' +
+    '      errors.push(error.to_string())\n' +
+    '      return ImportResult::{ graph, errors }\n' +
+    '    }\n' +
+    '  }\n' +
+    '  for node in nodes { add_json_node(graph, node) catch { error => errors.push("node: " + error.to_string()) } }\n' +
+    '  for edge in edges { add_json_edge(graph, edge) catch { error => errors.push("edge: " + err'... 3610 more characters,
+  expected: /integer\.to_double\(\) == value[\s\S]*?@core\.Int\(integer\)/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.22.1
+✖ test\int64_web_contract_check.mjs (254.1055ms)
+ok 1 - Cypher exposes configurable depth, expansion, result, and relationship budgets
+ok 2 - variable path walker uses an explicit bounded stack rather than recursion
+ok 3 - safe LIMIT is applied while matching instead of only after projection
+ok 4 - graph DFS uses an explicit stack and exposes controlled limit errors
+4 passed, 0 failed
+✔ test\path_budget_contract_check.mjs (217.7389ms)
+moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+not ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+  Alice age 属性: expected "30", got 30
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+15 passed, 1 failed
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✖ test\web_node_check.mjs (228.5809ms)
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_ui_core_check.mjs (149.4299ms)
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+not ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+  Alice age 属性: expected "30", got 30
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+15 passed, 1 failed
+✖ test\web_v2_node_check.mjs (195.5727ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 3
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 467.7069
+
+✖ failing tests:
+
+test at test\int64_web_contract_check.mjs:1:1
+✖ test\int64_web_contract_check.mjs (254.1055ms)
+  'test failed'
+
+test at test\web_node_check.mjs:1:1
+✖ test\web_node_check.mjs (228.5809ms)
+  'test failed'
+
+test at test\web_v2_node_check.mjs:1:1
+✖ test\web_v2_node_check.mjs (195.5727ms)
+  'test failed'
+ok 1 - empty state is visible only when the graph has no nodes
+ok 2 - graph-empty hidden rule overrides display grid
+2 passed, 0 failed
+✔ test\graph_empty_contract_check.mjs (313.5519ms)
+ok 1 - web protocol serializes every Int64 value and ID as a decimal string
+ok 2 - web algorithm IDs reject unsafe JSON numbers instead of converting through Double
+ok 3 - explicit int_props metadata preserves Int64 versus numeric-looking strings
+ok 4 - browser graph round-trip preserves IDs above 2^53 as strings
+ok 5 - browser algorithm arguments and highlights keep large IDs lossless
+5 passed, 0 failed
+✔ test\int64_web_contract_check.mjs (254.4062ms)
+ok 1 - Cypher exposes configurable depth, expansion, result, and relationship budgets
+ok 2 - variable path walker uses an explicit bounded stack rather than recursion
+ok 3 - safe LIMIT is applied while matching instead of only after projection
+ok 4 - graph DFS uses an explicit stack and exposes controlled limit errors
+4 passed, 0 failed
+✔ test\path_budget_contract_check.mjs (208.403ms)
+moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+not ok 6 - JSON 图导入可往返且保留节点与边
+  往返边属性: expected 5, got "5"
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+15 passed, 1 failed
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✖ test\web_node_check.mjs (227.7426ms)
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_ui_core_check.mjs (137.6483ms)
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+not ok 6 - JSON 图导入可往返且保留节点与边
+  往返边属性: expected 5, got "5"
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+15 passed, 1 failed
+✖ test\web_v2_node_check.mjs (215.8513ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 490.3122
+
+✖ failing tests:
+
+test at test\web_node_check.mjs:1:1
+✖ test\web_node_check.mjs (227.7426ms)
+  'test failed'
+
+test at test\web_v2_node_check.mjs:1:1
+✖ test\web_v2_node_check.mjs (215.8513ms)
+  'test failed'
+ok 1 - empty state is visible only when the graph has no nodes
+ok 2 - graph-empty hidden rule overrides display grid
+2 passed, 0 failed
+✔ test\graph_empty_contract_check.mjs (273.0766ms)
+ok 1 - web protocol serializes every Int64 value and ID as a decimal string
+ok 2 - web algorithm IDs reject unsafe JSON numbers instead of converting through Double
+ok 3 - explicit int_props metadata preserves Int64 versus numeric-looking strings
+ok 4 - browser graph round-trip preserves IDs above 2^53 as strings
+ok 5 - browser algorithm arguments and highlights keep large IDs lossless
+5 passed, 0 failed
+✔ test\int64_web_contract_check.mjs (222.1183ms)
+ok 1 - Cypher exposes configurable depth, expansion, result, and relationship budgets
+ok 2 - variable path walker uses an explicit bounded stack rather than recursion
+ok 3 - safe LIMIT is applied while matching instead of only after projection
+ok 4 - graph DFS uses an explicit stack and exposes controlled limit errors
+4 passed, 0 failed
+✔ test\path_budget_contract_check.mjs (180.6148ms)
+moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+16 passed, 0 failed
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_node_check.mjs (186.1072ms)
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_ui_core_check.mjs (117.6277ms)
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+16 passed, 0 failed
+✔ test\web_v2_node_check.mjs (183.4744ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 420.7983
+PASS networkx-algorithms
+PASS cypher-golden
+PASS wal-and-mutation
+moongraph crosscheck: 3/3 groups passed

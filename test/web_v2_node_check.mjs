@@ -77,9 +77,9 @@ await test("CSV 导入在 MoonBit 核心构建图并保留属性", () => {
   const rated = graph.edges.find((edge) => edge.id === "1");
   equal(alice.labels, ["User"], "Alice labels");
   equal(alice.props.name, "Alice", "Alice name 属性");
-  equal(alice.props.age, "30", "Alice age 属性");
+  equal(alice.props.age, 30, "Alice age 属性");
   equal(rated.kind, "RATED", "关系类型");
-  equal(rated.props.rating, "5", "关系属性");
+  equal(rated.props.rating, 5, "关系属性");
 });
 
 await test("JSON 图导入可往返且保留节点与边", () => {

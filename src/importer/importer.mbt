@@ -20,13 +20,7 @@ fn invalid(message : String) -> ImportError {
 fn value_from_json(json : Json, integer_strings : Bool) -> @core.Value raise ImportError {
   match json {
     Null => @core.Null
-    Number(value, ..) => {
-      if value >= -9_007_199_254_740_991.0 && value <= 9_007_199_254_740_991.0 {
-        let integer = value.to_int64()
-        if integer.to_double() == value { return @core.Int(integer) }
-      }
-      @core.Float(value)
-    }
+    Number(value, ..) => @core.Float(value)
     String(value) => {
       if !integer_strings { return @core.Str(value) }
       let parsed = @string.parse_int64(value) catch { _ => raise invalid("marked integer property is not an Int64 decimal string") }

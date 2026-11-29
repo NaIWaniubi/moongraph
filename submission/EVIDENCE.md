@@ -133,4 +133,5 @@ node test/web_node_check.mjs
 - Int64 ID、属性、算法结果与高亮统一输出十进制字符串；`int_props`、`int_list_props`、`int_list_indices` 元数据保留 Int/字符串、纯 Int 列表、混合与嵌套列表类型。
 - 修复有节点时空状态遮罩仍显示的问题。
 - 主线程串行复验：check 通过；MoonBit 36/36；native/WASM 211,610 字节；Node 33/33；NetworkX/Cypher/WAL 3/3。
+- 最终复核补修：JSON Number 恢复为 Float，只有显式 `int_props` / 列表索引标记的整数字符串才恢复为 Int64；整数型 Float 1.0 往返保持 Float。MoonBit 37/37、Node 33/33、外部对拍 3/3。
 - 原始日志：`evidence/review-fix-gates.log`。

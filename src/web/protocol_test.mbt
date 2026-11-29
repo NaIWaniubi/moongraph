@@ -100,3 +100,19 @@ test "web shortest algorithm accepts large decimal-string IDs and rejects unsafe
   let rejected = @web.algo_report_json(graph, "shortest", "{\"start\":9007199254740993,\"goal\":9007199254740995}")
   assert_eq(rejected.contains("Int64 decimal string"), true)
 }
+
+test "web round-trip preserves integral Float properties as Float" {
+  let graph = @core.Graph::new()
+  let id = graph.add_node(["Typed"], @hashmap.HashMap([
+    ("integral", @core.Float(1.0)),
+    ("fraction", @core.Float(1.5)),
+    ("mixed", @core.List([@core.Float(2.0), @core.Int(3L), @core.Str("4")])),
+  ]))
+  let wire = @web.graph_report_json(graph, [], "test").stringify()
+  let imported = @importer.import_graph_json(wire)
+  assert_eq(imported.errors, [])
+  let node = imported.graph.node(id) catch { error => fail(error.to_string()) }
+  assert_eq(node.props.get("integral"), Some(@core.Float(1.0)))
+  assert_eq(node.props.get("fraction"), Some(@core.Float(1.5)))
+  assert_eq(node.props.get("mixed"), Some(@core.List([@core.Float(2.0), @core.Int(3L), @core.Str("4")])))
+}
