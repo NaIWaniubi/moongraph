@@ -46,3 +46,17 @@ test "Cypher parser rejects malformed input with token offsets" {
   }
   fail("malformed Cypher accepted")
 }
+
+test "Cypher functions reject missing arguments without panic" {
+  let graph = @core.Graph::new()
+  let id_clauses = @cypher.parse_cypher("RETURN ID()")
+  let _ = @cypher.execute(graph, id_clauses) catch { _ => return }
+  fail("ID() accepted without an argument")
+}
+
+test "Cypher aggregates reject missing arguments except count rows" {
+  let graph = @core.Graph::new()
+  let sum_clauses = @cypher.parse_cypher("RETURN SUM()")
+  let _ = @cypher.execute(graph, sum_clauses) catch { _ => return }
+  fail("SUM() accepted without an argument")
+}

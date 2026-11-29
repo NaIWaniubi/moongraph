@@ -109,6 +109,8 @@ fn eval_function(
   name : String,
   args : Array[Expr],
 ) -> @core.Value raise QueryError {
+  let unary = name == "ID" || name == "TYPE" || name == "LABELS" || name == "TOLOWER" || name == "TOUPPER" || name == "TOSTRING" || name == "SIZE"
+  if unary && args.length() != 1 { raise QueryError::Type(name + " expects one argument") }
   match name {
     "ID" => match args[0] { Var(name) => match binding.get(name) { Some(entity) => value_of(entity); None => raise QueryError::Name(name) }; _ => raise QueryError::Type("id expects variable") }
     "TYPE" => match args[0] {
@@ -258,6 +260,8 @@ fn aggregate_value(
 ) -> @core.Value raise QueryError {
   match expr {
     Function(name, args) => {
+      if name == "COUNT" && args.length() == 0 { return @core.Int(bindings.length().to_int64()) }
+      if args.length() != 1 { raise QueryError::Type(name + " expects one argument") }
       let values : Array[@core.Value] = []
       for binding in bindings {
         let value = eval_expr(graph, binding, args[0])
