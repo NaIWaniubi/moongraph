@@ -1,0 +1,30 @@
+{
+  "nodes": 100000,
+  "edges": 1000000,
+  "runs": 3,
+  "median_build_us": 1589956.4,
+  "median_pagerank_us": 8718791.5,
+  "samples": [
+    {
+      "nodes": 100000,
+      "edges": 1000000,
+      "build_us": 1589956.4,
+      "pagerank_us": 8718791.5,
+      "rank_sum": 0.9999999999989289
+    },
+    {
+      "nodes": 100000,
+      "edges": 1000000,
+      "build_us": 1566440,
+      "pagerank_us": 9410094.5,
+      "rank_sum": 0.9999999999989289
+    },
+    {
+      "nodes": 100000,
+      "edges": 1000000,
+      "build_us": 1741443,
+      "pagerank_us": 8689252.8,
+      "rank_sum": 0.9999999999989287
+    }
+  ]
+}

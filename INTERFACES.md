@@ -3,58 +3,60 @@
 ## 图模型（`@moongraph.core`）
 
 ```mbt
-pub enum Value { Null, Int(Int64), Float(Double), Bool(Bool), Str(String), List(Array[Value]) }
-pub struct Node { id : Int64, labels : Array[String], props : HashMap[String, Value] }
-pub struct Edge { id : Int64, from : Int64, to : Int64, kind : String, props : HashMap[String, Value] }
-pub struct Graph { mut nodes : HashMap[Int64, Node>, mut edges : HashMap[Int64, Edge> }
+pub(all) enum Value {
+  Null, Int(Int64), Float(Double), Bool(Bool), Str(String), List(Array[Value])
+}
+pub(all) struct Node { id : Int64, labels : Array[String], props : HashMap[String, Value] }
+pub(all) struct Edge { id : Int64, from : Int64, to : Int64, kind : String, props : HashMap[String, Value] }
+pub(all) struct Graph {
+  mut nodes : HashMap[Int64, Node]
+  mut edges : HashMap[Int64, Edge]
+  mut edge_order : Array[Int64]
+  mut outgoing : HashMap[Int64, Array[Int64]]
+  mut incoming : HashMap[Int64, Array[Int64]]
+  /* label/kind/property indexes and id counters */
+}
 pub fn Graph::new() -> Graph
 pub fn Graph::add_node(self : Graph, labels : Array[String], props : HashMap[String, Value]) -> Int64
-pub fn Graph::add_edge(self : Graph, from : Int64, to : Int64, kind : String, props : HashMap[String, Value]) -> Result[Int64, GraphError] raise
+pub fn Graph::add_edge(self : Graph, from : Int64, to : Int64, kind : String, props : HashMap[String, Value]) -> Int64 raise GraphError
+pub fn Graph::nodes_with_label(self : Graph, label : String) -> Array[Int64]
+pub fn Graph::nodes_with_property(self : Graph, label : String, prop : String, value : Value) -> Array[Int64]
+pub fn Graph::out_edges(self : Graph, id : Int64) -> Array[Int64]
 ```
+
+`edge_order` 保留插入顺序，保证 snapshot 恢复后的 BFS/DFS 与查询排序确定。
 
 ## 存储/WAL（`@moongraph.storage`）
 
 ```mbt
-pub fn encode_snapshot(graph : Graph) -> Bytes raise StorageError
-pub fn decode_snapshot(data : Bytes) -> Result[Graph, StorageError] raise
+pub fn encode_snapshot(graph : Graph) -> Bytes
+pub fn decode_snapshot(data : Bytes) -> Graph raise StorageError
 pub fn encode_wal_entry(entry : WalEntry) -> Bytes
 pub fn recover_wal(data : Bytes) -> WalRecovery
 ```
 
-WAL 帧带 CRC；恢复保留完整前缀并报告尾部停止原因。
+`WalEntry` 支持 AddNode/AddEdge；帧格式为 `length:u32le + payload + crc32:u32le`。恢复保留完整前缀，`WalStop` 为 Complete/Truncated/Checksum/Invalid。
 
 ## Cypher（`@moongraph.cypher`）
 
 ```mbt
-pub enum Clause {
-  Match(Array[Pattern])
-  Where(Expr)
-  Return(Array[ReturnItem])
-  OrderBy(Array[(String, Bool)])
-  Limit(Int)
-}
-pub enum Expr {
-  Var(String)
-  Prop(Expr, String)
-  Literal(Value)
-  Eq(Expr, Expr), NEq(Expr, Expr), LT(Expr, Expr), GT(Expr, Expr)
-  And(Expr, Expr), Or(Expr, Expr), Not(Expr)
-}
-pub fn parse_cypher(input : String) -> Result[Array[Clause], ParseError> raise
-pub fn execute(graph : Graph, clauses : Array[Clause]) -> Result[Array[Row], QueryError> raise
+pub fn parse_cypher(input : String) -> Array[Clause] raise ParseError
+pub fn execute(graph : Graph, clauses : Array[Clause]) -> Array[Row] raise QueryError
 pub fn explain(graph : Graph, clauses : Array[Clause]) -> QueryPlan
 ```
 
-v1 语法示例：
+支持：
 
 ```cypher
-MATCH (u:User)-[r:RATED]->(m:Movie)
+MATCH (u:User)-[r:RATED*1..3]->(m:Movie)
 WHERE u.id = 1 AND r.rating >= 4
 RETURN m.title, avg(r.rating) AS score
 ORDER BY score DESC LIMIT 10
 ```
 
-支持：节点/关系模式、属性、比较/逻辑、RETURN 别名、COUNT/SUM/AVG/MIN/MAX、ORDER BY、LIMIT、可变长路径 `*1..3`。不支持完整 Cypher、写事务、存储过程。
+- 节点/关系模式、属性 map、比较/逻辑/算术、RETURN 别名、COUNT/SUM/AVG/MIN/MAX、ORDER BY、LIMIT、可变长路径。
+- ORDER BY 按 RETURN 别名排序。
+- 不支持完整 Cypher、写事务、OPTIONAL、UNION、WITH、存储过程。
 
 ## 算法（`@moongraph.algo`）
 
@@ -66,15 +68,29 @@ pub fn connected_components(graph : Graph) -> Array[Array[Int64]]
 pub fn pagerank(graph : Graph, damping : Double, iterations : Int) -> HashMap[Int64, Double]
 ```
 
+连通分量按弱连通计算；PageRank 处理悬挂节点并按迭代次数收敛。
+
 ## CLI
 
 ```text
 moongraph import --db DIR --format csv --nodes FILE --edges FILE
-moongraph query --db DIR 'MATCH ... RETURN ...' [--json]
-moongraph algo --db DIR pagerank --iterations 20
+moongraph query --db DIR --query 'MATCH ... RETURN ...' [--explain]
+moongraph algo --db DIR --name pagerank --iterations 20
+moongraph algo --db DIR --name bfs --start 1
+moongraph algo --db DIR --name shortest --start 1 --goal 4
+moongraph algo --db DIR --name components
+moongraph wal --db DIR
 moongraph bench --nodes 100000 --edges 1000000
 ```
 
+CSV 节点：`id,labels,propsJSON`；边：`id,from,to,kind,propsJSON`。labels 用 `|` 分隔。
+
 ## WASM
 
-协议：`["moongraph-web-v1", "query", cypher]`、`["moongraph-web-v1", "algo", name, argsJson]`；浏览器展示图布局和查询结果。
+```text
+["moongraph-web-v1", "graph"]
+["moongraph-web-v1", "query", cypher]
+["moongraph-web-v1", "algo", name, args]
+```
+
+浏览器展示 SVG 图布局与 JSON 查询结果，不实现计算语义。
