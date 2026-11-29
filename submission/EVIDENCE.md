@@ -124,3 +124,4 @@ node test/web_node_check.mjs
 - 真实浏览器：电影示例 4 节点/3 边；查询 2 行；QueryPlan 6 步；图中高亮 3 个节点；移动端溢出 0，控制台错误 0。
 - 修复：JSON `Null` 构造、未使用 `mut`、Int64 属性序列化为 JSON 数字，保证 JSON 往返与 `rating >= 4` 查询类型一致。
 - 原始证据：`evidence/query-workbench-browser.json`、`query-workbench-desktop.png`、`query-workbench-mobile.png`。
+- 最终提交 clean clone：update/check/test 20/20/native/WASM/Node 14/14 + UI 5/5/crosscheck 3/3 全部通过。
