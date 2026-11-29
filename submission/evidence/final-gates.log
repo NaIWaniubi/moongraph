@@ -1,0 +1,40 @@
+
+===== moongraph =====
+Finished. moon: no work to do
+Total tests: 20, passed: 20, failed: 0.
+c_buffer.c
+openssl.c
+io_unix.c
+epoll.c
+kqueue.c
+runtime.c
+iocp.c
+process.c
+env.c
+fs_native.c
+fs.c
+event_bus.c
+dir.c
+io_windows.c
+fd_util.c
+utf.c
+watch_inotify.c
+watch_kqueue.c
+backtrace.c
+socket.c
+schannel.c
+thread_pool.c
+sync_io.c
+stdio.c
+signal.c
+watch_windows.c
+main.c
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exp
+Finished. moon: ran 32 tasks, now up to date
+Artifacts:
+  MoonBitNine/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
+Finished. moon: ran 3 tasks, now up to date
+Artifacts:
+  MoonBitNine/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
+staged web/main.wasm (134593 bytes)
+moongraph import|query|algo|bench|wal

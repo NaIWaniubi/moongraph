@@ -1,0 +1,7 @@
+
+===== moongraph =====
+PASS networkx-algorithms
+PASS cypher-golden
+PASS wal-and-mutation
+moongraph crosscheck: 3/3 groups passed
+moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
