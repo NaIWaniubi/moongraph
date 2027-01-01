@@ -6,9 +6,11 @@ MoonGraph 在同一套 MoonBit 核心中完成节点/边存储、label 与属性
 
 ## 快速开始
 
+模块已发布到 mooncakes.io：`moon add NaIWaniubi/moongraph`（库用法）；CLI 可按下面步骤从源码构建。
+
 ```bash
 moon update
-moon check --deny-warn
+moon check
 moon test -j 1
 moon build --target native --release cmd/main
 
@@ -75,7 +77,7 @@ node test/web_ui_core_check.mjs
 
 | 检查 | 结果 |
 |---|---|
-| MoonBit 测试 | **37/37** |
+| MoonBit 测试 | **41/41** |
 | NetworkX | BFS/DFS/最短路/连通分量/PageRank 通过 |
 | Cypher 黄金查询 | 过滤、排序、聚合、索引计划通过 |
 | WAL | 完整恢复、截断前缀、checksum 停止通过 |

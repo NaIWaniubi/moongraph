@@ -11,7 +11,12 @@ from pathlib import Path
 import networkx as nx
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = ROOT / "_build/native/release/build/cmd/main/main.exe"
+
+def _native_bin() -> Path:
+    base = ROOT / "_build/native/release/build/cmd/main"
+    exe = base / "main.exe"
+    return exe if exe.exists() else base / "main"
+CLI = _native_bin()
 
 
 def run(*args: str, ok: tuple[int, ...] = (0,)) -> subprocess.CompletedProcess[str]:

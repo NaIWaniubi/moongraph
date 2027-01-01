@@ -15,11 +15,12 @@ priv struct MatchBudget {
   options : ExecuteOptions
   mut expanded_nodes : Int
   mut intermediate_results : Int
+  mut scanned_relationships : Int
   relationships : @hashmap.HashMap[Int64, Bool]
 }
 
 fn MatchBudget::new(options : ExecuteOptions) -> MatchBudget {
-  { options: options, expanded_nodes: 0, intermediate_results: 0, relationships: @hashmap.HashMap([]) }
+  { options: options, expanded_nodes: 0, intermediate_results: 0, scanned_relationships: 0, relationships: @hashmap.HashMap([]) }
 }
 
 fn MatchBudget::expand_node(self : MatchBudget) -> Unit raise QueryError {
@@ -37,6 +38,10 @@ fn MatchBudget::record_result(self : MatchBudget) -> Unit raise QueryError {
 }
 
 fn MatchBudget::track_relationship(self : MatchBudget, edge_id : Int64) -> Unit raise QueryError {
+  if self.scanned_relationships >= self.options.max_relationships {
+    raise QueryError::Budget("relationships")
+  }
+  self.scanned_relationships += 1
   if self.relationships.contains(edge_id) { return }
   if self.relationships.length() >= self.options.max_relationships {
     raise QueryError::Budget("relationships")
@@ -457,6 +462,10 @@ fn project_rows(
     let group = match groups.get(key) { Some(group) => group; None => [] }
     group.push(binding)
     groups.set(key, group)
+  }
+  if order.length() == 0 && items.all(fn(item) { contains_aggregate(item.expr) }) {
+    order.push("")
+    groups.set("", [])
   }
   for key in order {
     let group = match groups.get(key) { Some(group) => group; None => [] }

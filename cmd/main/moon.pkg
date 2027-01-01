@@ -1,8 +1,8 @@
 import {
-  "MoonBitNine/moongraph/src/core" @core,
-  "MoonBitNine/moongraph/src/storage" @storage,
-  "MoonBitNine/moongraph/src/cypher" @cypher,
-  "MoonBitNine/moongraph/src/algo" @algo,
+  "NaIWaniubi/moongraph/src/core" @core,
+  "NaIWaniubi/moongraph/src/storage" @storage,
+  "NaIWaniubi/moongraph/src/cypher" @cypher,
+  "NaIWaniubi/moongraph/src/algo" @algo,
   "moonbitlang/core/bench" @bench,
   "moonbitlang/core/env",
   "moonbitlang/core/json",

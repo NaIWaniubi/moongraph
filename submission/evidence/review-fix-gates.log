@@ -1,17 +1,17 @@
 commit=3b009d4e144d7ef524a922a73cbfdf683430c8a2
-Warning: Main package `MoonBitNine/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
+Warning: Main package `NaIWaniubi/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
 Finished. moon: ran 1 task, now up to date
-Warning: Main package `MoonBitNine/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
+Warning: Main package `NaIWaniubi/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
   正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.exp
 Total tests: 36, passed: 36, failed: 0.
 main.c
   正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exp
 Finished. moon: ran 5 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
+  NaIWaniubi/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
 Finished. moon: ran 5 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
+  NaIWaniubi/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
 staged web/main.wasm (211610 bytes)
 ok 1 - empty state is visible only when the graph has no nodes
 ok 2 - graph-empty hidden rule overrides display grid
@@ -97,10 +97,10 @@ moongraph crosscheck: 3/3 groups passed
 commit=092cb532c230292584c67bb0b223995be22db0b8
 Finished. moon: no work to do
 Artifacts:
-  MoonBitNine/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
+  NaIWaniubi/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\native\release\build\cmd\main\main.exe
 Finished. moon: ran 3 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
+  NaIWaniubi/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\moongraph\_build\wasm\release\build\src\web\web.wasm
 staged web/main.wasm (211532 bytes)
 ok 1 - empty state is visible only when the graph has no nodes
 ok 2 - graph-empty hidden rule overrides display grid

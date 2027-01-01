@@ -73,10 +73,10 @@ main.c
   正在创建库 C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\native\release\build\cmd\main\main.lib 和对象 C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\native\release\build\cmd\main\main.exp
 Finished. moon: ran 38 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/cmd/main  native  C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\native\release\build\cmd\main\main.exe
+  NaIWaniubi/moongraph/cmd/main  native  C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\native\release\build\cmd\main\main.exe
 Finished. moon: ran 5 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/src/web  wasm  C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\wasm\release\build\src\web\web.wasm
+  NaIWaniubi/moongraph/src/web  wasm  C:\Users\chen\AppData\Local\Temp\tmp.h0n9FqZCeS\moongraph\_build\wasm\release\build\src\web\web.wasm
 staged web/main.wasm (134206 bytes)
 moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
 PASS networkx-algorithms

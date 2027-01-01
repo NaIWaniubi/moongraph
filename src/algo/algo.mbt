@@ -136,6 +136,11 @@ pub fn connected_components(graph : @core.Graph) -> Array[Array[Int64]] {
     component.sort_by(fn(a, b) { if a < b { -1 } else if a > b { 1 } else { 0 } })
     components.push(component)
   }
+  components.sort_by(fn(a, b) {
+    let left = if a.length() > 0 { a[0] } else { 0L }
+    let right = if b.length() > 0 { b[0] } else { 0L }
+    if left < right { -1 } else if left > right { 1 } else { 0 }
+  })
   components
 }
 

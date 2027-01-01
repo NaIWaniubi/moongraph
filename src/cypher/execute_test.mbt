@@ -56,6 +56,12 @@ test "Cypher explain chooses label and property indexes" {
   assert_eq(plan.steps[0], "INDEX_SEEK User")
 }
 
+test "Cypher aggregate over no matches returns one zero row" {
+  let rows = run(sample_graph(), "MATCH (n:Missing) RETURN count(n) AS c")
+  assert_eq(rows.length(), 1)
+  assert_eq(rows[0].values[0], @core.Int(0L))
+}
+
 test "Cypher limit truncates ordered rows" {
   let rows = run(sample_graph(), "MATCH (m:Movie) RETURN m.title AS title ORDER BY title DESC LIMIT 2")
   assert_eq(rows.length(), 2)

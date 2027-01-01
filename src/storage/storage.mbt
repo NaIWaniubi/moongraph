@@ -81,7 +81,8 @@ pub(all) struct Reader {
 }
 
 fn Reader::take(self : Reader, count : Int) -> Bytes raise StorageError {
-  if self.pos + count > self.data.length() { raise StorageError::Truncated }
+  if count < 0 { raise StorageError::Invalid }
+  if count > self.data.length() - self.pos { raise StorageError::Truncated }
   let value = self.data.get_view(start=self.pos, end=self.pos + count).unwrap().to_owned()
   self.pos += count
   value
@@ -118,6 +119,11 @@ fn Reader::string(self : Reader) -> String raise StorageError {
 }
 
 fn Reader::value(self : Reader) -> @core.Value raise StorageError {
+  self.value_at_depth(0)
+}
+
+fn Reader::value_at_depth(self : Reader, depth : Int) -> @core.Value raise StorageError {
+  if depth > 256 { raise StorageError::Invalid }
   let tag = self.byte().to_int()
   match tag {
     0 => @core.Null
@@ -127,9 +133,9 @@ fn Reader::value(self : Reader) -> @core.Value raise StorageError {
     4 => @core.Str(self.string())
     5 => {
       let count = self.u32()
-      if count > 1_000_000 { raise StorageError::Invalid }
+      if count < 0 || count > 1_000_000 { raise StorageError::Invalid }
       let values : Array[@core.Value] = []
-      for _ in 0..<count { values.push(self.value()) }
+      for _ in 0..<count { values.push(self.value_at_depth(depth + 1)) }
       @core.List(values)
     }
     _ => raise StorageError::Invalid
@@ -206,7 +212,7 @@ pub fn decode_snapshot(data : Bytes) -> @core.Graph raise StorageError {
   for i in 0..<8 { if magic[i].to_int() != expected[i].to_int() { raise StorageError::Version } }
   let node_count = reader.u32()
   let edge_count = reader.u32()
-  if node_count > 10_000_000 || edge_count > 50_000_000 { raise StorageError::Invalid }
+  if node_count < 0 || edge_count < 0 || node_count > 10_000_000 || edge_count > 50_000_000 { raise StorageError::Invalid }
   let graph = @core.Graph::new()
   for _ in 0..<node_count {
     let id = reader.u64().reinterpret_as_int64()
@@ -292,8 +298,8 @@ pub fn recover_wal(data : Bytes) -> WalRecovery {
     if offset + 4 > data.length() { return WalRecovery::{ graph, valid_bytes: offset, stop: Truncated } }
     let length = data[offset].to_int() | (data[offset + 1].to_int() << 8) | (data[offset + 2].to_int() << 16) | (data[offset + 3].to_int() << 24)
     if length < 0 || length > 64 * 1024 * 1024 { return WalRecovery::{ graph, valid_bytes: offset, stop: Invalid } }
+    if length > data.length() - offset - 8 { return WalRecovery::{ graph, valid_bytes: offset, stop: Truncated } }
     let frame_end = offset + 4 + length + 4
-    if frame_end > data.length() { return WalRecovery::{ graph, valid_bytes: offset, stop: Truncated } }
     let payload = data.get_view(start=offset + 4, end=offset + 4 + length).unwrap().to_owned()
     let stored_crc = (data[offset + 4 + length].to_int() | (data[offset + 5 + length].to_int() << 8) | (data[offset + 6 + length].to_int() << 16) | (data[offset + 7 + length].to_int() << 24)).reinterpret_as_uint()
     if crc32(payload) != stored_crc { return WalRecovery::{ graph, valid_bytes: offset, stop: Checksum } }

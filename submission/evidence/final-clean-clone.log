@@ -1,15 +1,19 @@
-Cloning into 'E:/myzcode/.zcode/workspace/draft-08a6eb77-4836-419f-8ccc-0091e02883d5/moonbit-nine/_build/final-clean/moongraph'...
-done.
+project=moongraph
+commit=b1e53dc2ae4e6a4fbaed53dc43d33806cb6ae469
+date_utc=2026-11-30T00:04:01Z
+method=git clone --no-hardlinks; no _build or .mooncakes copied
 
-$ moon update
+== update ==
 Registry index updated successfully
 Symbols updated successfully
 
-$ moon check
+== check ==
 Using cached moonbitlang/x@0.5.6
-Finished. moon: ran 21 tasks, now up to date
+Warning: Main package `NaIWaniubi/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
+Finished. moon: ran 24 tasks, now up to date
 
-$ moon test
+== test ==
+Warning: Main package `NaIWaniubi/moongraph/src/web` uses blackbox-only test inputs (`_test.mbt` files) in package directory "\\?\E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\src\web". Main packages will stop generating blackbox tests in a future release. Move public behavior into a non-main package and keep the main package as an entrypoint.
 fs_native.c
 backtrace.c
 c_buffer.c
@@ -36,58 +40,145 @@ utf.c
 watch_inotify.c
 watch_kqueue.c
 watch_windows.c
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\algo\algo.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\algo\algo.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\core\core.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\core\core.blackbox_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\core\core.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\core\core.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\cypher\cypher.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\cypher\cypher.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\storage\storage.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\storage\storage.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\web\web.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\web\web.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\cypher\cypher.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\cypher\cypher.blackbox_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\cmd\main\main.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\cmd\main\main.internal_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\storage\storage.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\storage\storage.blackbox_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\web\web.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\src\web\web.blackbox_test.exp
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\cmd\main\main.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\debug\test\cmd\main\main.blackbox_test.exp
-Total tests: 20, passed: 20, failed: 0.
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\algo\algo.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\algo\algo.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\core\core.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\core\core.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\core\core.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\core\core.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\cypher\cypher.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\cypher\cypher.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\importer\importer.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\importer\importer.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\storage\storage.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\storage\storage.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\algo\algo.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\storage\storage.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\storage\storage.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\cmd\main\main.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\cmd\main\main.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\cypher\cypher.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\cypher\cypher.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\web\web.internal_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\web\web.internal_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\importer\importer.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\importer\importer.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\cmd\main\main.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\cmd\main\main.blackbox_test.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\web\web.blackbox_test.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\debug\test\src\web\web.blackbox_test.exp
+Total tests: 37, passed: 37, failed: 0.
 
-$ native build
+== native ==
 epoll.c
-c_buffer.c
 kqueue.c
 io_unix.c
+c_buffer.c
 openssl.c
 dir.c
-runtime.c
+env.c
 io_windows.c
 event_bus.c
-env.c
+runtime.c
 fs_native.c
-iocp.c
-backtrace.c
 fs.c
-utf.c
-watch_kqueue.c
 fd_util.c
-schannel.c
-stdio.c
-watch_inotify.c
+iocp.c
 process.c
-sync_io.c
+watch_kqueue.c
+schannel.c
+watch_inotify.c
+backtrace.c
 socket.c
+stdio.c
 signal.c
+utf.c
+sync_io.c
 watch_windows.c
 thread_pool.c
 main.c
-  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\release\build\cmd\main\main.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\release\build\cmd\main\main.exp
+  正在创建库 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\release\build\cmd\main\main.lib 和对象 E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\release\build\cmd\main\main.exp
 Finished. moon: ran 38 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\native\release\build\cmd\main\main.exe
+  NaIWaniubi/moongraph/cmd/main  native  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\native\release\build\cmd\main\main.exe
 
-$ wasm build
-Finished. moon: ran 5 tasks, now up to date
+== wasm ==
+Finished. moon: ran 6 tasks, now up to date
 Artifacts:
-  MoonBitNine/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean\moongraph\_build\wasm\release\build\src\web\web.wasm
-staged web/main.wasm (134593 bytes)
+  NaIWaniubi/moongraph/src/web  wasm  E:\myzcode\.zcode\workspace\draft-08a6eb77-4836-419f-8ccc-0091e02883d5\moonbit-nine\_build\final-clean-20261130-075727\moongraph\_build\wasm\release\build\src\web\web.wasm
+staged web/main.wasm (211532 bytes)
 
-$ node smoke
+== cli help ==
+moongraph import|query|algo|bench|wal
+
+== node ==
+ok 1 - empty state is visible only when the graph has no nodes
+ok 2 - graph-empty hidden rule overrides display grid
+2 passed, 0 failed
+✔ test\graph_empty_contract_check.mjs (276.4784ms)
+ok 1 - web protocol serializes every Int64 value and ID as a decimal string
+ok 2 - web algorithm IDs reject unsafe JSON numbers instead of converting through Double
+ok 3 - explicit int_props metadata preserves Int64 versus numeric-looking strings
+ok 4 - browser graph round-trip preserves IDs above 2^53 as strings
+ok 5 - browser algorithm arguments and highlights keep large IDs lossless
+5 passed, 0 failed
+✔ test\int64_web_contract_check.mjs (221.5416ms)
+ok 1 - Cypher exposes configurable depth, expansion, result, and relationship budgets
+ok 2 - variable path walker uses an explicit bounded stack rather than recursion
+ok 3 - safe LIMIT is applied while matching instead of only after projection
+ok 4 - graph DFS uses an explicit stack and exposes controlled limit errors
+4 passed, 0 failed
+✔ test\path_budget_contract_check.mjs (177.2466ms)
 moongraph wasm smoke: 4 nodes, 3 edges, Cypher and PageRank passed
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+16 passed, 0 failed
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_node_check.mjs (187.3314ms)
+ok 1 - 布局为每个节点生成稳定且位于画布边界内的坐标
+ok 2 - 节点标签优先使用 title，其次 name，最后 id
+ok 3 - 结果行高亮优先使用行级数据并回退到汇总高亮
+ok 4 - 表格值格式化保留 null、布尔、数组与对象
+ok 5 - 缩放范围被限制在可用区间
+5 passed, 0 failed
+✔ test\web_ui_core_check.mjs (120.6561ms)
+ok 1 - 旧 v1 graph 协议保持 4 节点 3 边
+ok 2 - 旧 v1 query 协议保持列与行
+ok 3 - 旧 v1 algo 协议保持 PageRank 与 BFS
+ok 4 - v2 graph 返回协议、计数与空错误
+ok 5 - CSV 导入在 MoonBit 核心构建图并保留属性
+ok 6 - JSON 图导入可往返且保留节点与边
+ok 7 - v2 在 2^53 以上保持 ID 与 Int64 属性查询、往返和高亮精确
+ok 8 - v2 往返区分字符串 123 与标记的 Int64 123
+ok 9 - v2 query 返回真实 QueryPlan 与耗时
+ok 10 - 查询结果为图中节点与边提供行级高亮数据
+ok 11 - 空结果仍保留 RETURN 列名
+ok 12 - v2 shortest 算法返回真实路径与高亮
+ok 13 - v2 BFS 与连通分量返回真实结果
+ok 14 - v2 PageRank 返回每个节点的真实排名
+ok 15 - 错误 CSV 行被报告且有效行仍可导入
+ok 16 - 错误 Cypher 与错误图 JSON 返回结构化错误
+16 passed, 0 failed
+✔ test\web_v2_node_check.mjs (176.5551ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 420.8136
+
+== external ==
+PASS networkx-algorithms
+PASS cypher-golden
+PASS wal-and-mutation
+moongraph crosscheck: 3/3 groups passed
+
+overall=passed

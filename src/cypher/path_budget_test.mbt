@@ -107,6 +107,22 @@ test "variable path relationship dedup over budget returns controlled QueryError
   )
 }
 
+test "non-matching edges still consume the relationship scan budget" {
+  let graph = @core.Graph::new()
+  let a = graph.add_node(["Root"], @hashmap.HashMap([]))
+  let b = graph.add_node(["N"], @hashmap.HashMap([]))
+  let _ = graph.add_edge(a, b, "E", @hashmap.HashMap([])) catch { _ => 0L }
+  for _ in 0..<5 {
+    let _ = graph.add_edge(a, b, "X", @hashmap.HashMap([])) catch { _ => 0L }
+  }
+  expect_query_error(
+    graph,
+    "MATCH (a:Root)-[:E*1..2]->(b:N) RETURN id(a) AS id",
+    options(8, 100, 100, 1),
+    @cypher.QueryError::Budget("relationships"),
+  )
+}
+
 test "variable paths do not reuse a relationship within one path" {
   let graph = @core.Graph::new()
   let a = graph.add_node(["Root"], @hashmap.HashMap([]))

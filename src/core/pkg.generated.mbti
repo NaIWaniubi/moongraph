@@ -1,5 +1,5 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "MoonBitNine/moongraph/src/core"
+// Generated file, DON'T EDIT IT
+package "NaIWaniubi/moongraph/src/core"
 
 import {
   "moonbitlang/core/debug",
@@ -10,11 +10,12 @@ import {
 pub fn compare_values(Value, Value) -> Int32
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror GraphError {
   NodeNotFound(Int64)
   EdgeNotFound(Int64)
   InvalidPath
-} derive(Eq, @debug.Debug)
+}
 pub fn GraphError::equal(Self, Self) -> Bool
 pub fn GraphError::not_equal(Self, Self) -> Bool
 pub fn GraphError::output(Self, &Logger) -> Unit
@@ -23,17 +24,19 @@ pub fn GraphError::to_string(Self) -> String
 pub impl Show for GraphError
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct Edge {
   id : Int64
   from : Int64
   to : Int64
   kind : String
   props : @hashmap.HashMap[String, Value]
-} derive(Eq, @debug.Debug)
+}
 pub fn Edge::equal(Self, Self) -> Bool
 pub fn Edge::not_equal(Self, Self) -> Bool
 pub fn Edge::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
 pub(all) struct Graph {
   mut nodes : @hashmap.HashMap[Int64, Node]
   mut edges : @hashmap.HashMap[Int64, Edge]
@@ -45,7 +48,7 @@ pub(all) struct Graph {
   mut property_index : @hashmap.HashMap[String, Array[Int64]]
   mut next_node_id : Int64
   mut next_edge_id : Int64
-} derive(@debug.Debug)
+}
 pub fn Graph::add_edge(Self, Int64, Int64, String, @hashmap.HashMap[String, Value]) -> Int64 raise GraphError
 pub fn Graph::add_edge_with_id(Self, Int64, Int64, Int64, String, @hashmap.HashMap[String, Value]) -> Unit raise GraphError
 pub fn Graph::add_node(Self, Array[String], @hashmap.HashMap[String, Value]) -> Int64
@@ -61,15 +64,17 @@ pub fn Graph::nodes_with_property(Self, String, String, Value) -> Array[Int64]
 pub fn Graph::out_edges(Self, Int64) -> Array[Int64]
 pub fn Graph::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Node {
   id : Int64
   labels : Array[String]
   props : @hashmap.HashMap[String, Value]
-} derive(Eq, @debug.Debug)
+}
 pub fn Node::equal(Self, Self) -> Bool
 pub fn Node::not_equal(Self, Self) -> Bool
 pub fn Node::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Value {
   Null
   Int(Int64)
@@ -77,7 +82,7 @@ pub(all) enum Value {
   Bool(Bool)
   Str(String)
   List(Array[Value])
-} derive(Eq, @debug.Debug)
+}
 pub fn Value::as_bool(Self) -> Bool raise GraphError
 pub fn Value::as_float(Self) -> Double raise GraphError
 pub fn Value::as_int(Self) -> Int64 raise GraphError

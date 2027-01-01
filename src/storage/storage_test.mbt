@@ -1,3 +1,52 @@
+fn push_u32(out : Array[Byte], value : UInt) -> Unit {
+  for i in 0..<4 { out.push(((value >> (i * 8)) & 0xFFU).reinterpret_as_int().to_byte()) }
+}
+
+fn frame(payload : Array[Byte]) -> Bytes {
+  let out : Array[Byte] = []
+  push_u32(out, payload.length().reinterpret_as_uint())
+  for byte in payload { out.push(byte) }
+  push_u32(out, @storage.crc32(Bytes::from_array(payload[:])))
+  Bytes::from_array(out[:])
+}
+
+test "WAL rejects negative string lengths without panicking" {
+  let payload : Array[Byte] = [1]
+  for _ in 0..<8 { payload.push(0) }
+  payload.push(0)
+  payload.push(0)
+  payload.push(1)
+  payload.push(0)
+  payload.push(0)
+  payload.push(0)
+  payload.push(0x80)
+  let recovery = @storage.recover_wal(frame(payload))
+  assert_eq(recovery.stop, @storage.Invalid)
+  assert_eq(recovery.graph.counts(), (0, 0))
+}
+
+test "WAL bounds nested value depth" {
+  let payload : Array[Byte] = [1]
+  for _ in 0..<8 { payload.push(0) }
+  payload.push(0)
+  payload.push(0)
+  payload.push(1)
+  payload.push(0)
+  payload.push(1)
+  payload.push('x'.to_int().to_byte())
+  for _ in 0..<300 {
+    payload.push(5)
+    payload.push(1)
+    payload.push(0)
+    payload.push(0)
+    payload.push(0)
+  }
+  payload.push(0)
+  let recovery = @storage.recover_wal(frame(payload))
+  assert_eq(recovery.stop, @storage.Invalid)
+  assert_eq(recovery.graph.counts(), (0, 0))
+}
+
 test "snapshot roundtrip preserves graph values and topology" {
   let graph = @core.Graph::new()
   let props = @hashmap.HashMap([("name", @core.Str("Alice")), ("age", @core.Int(30L)), ("active", @core.Bool(true)), ("score", @core.Float(1.5)), ("tags", @core.List([@core.Str("a"), @core.Str("b")]))])

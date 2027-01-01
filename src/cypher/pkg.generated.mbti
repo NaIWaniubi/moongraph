@@ -1,8 +1,8 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "MoonBitNine/moongraph/src/cypher"
+// Generated file, DON'T EDIT IT
+package "NaIWaniubi/moongraph/src/cypher"
 
 import {
-  "MoonBitNine/moongraph/src/core",
+  "NaIWaniubi/moongraph/src/core",
   "moonbitlang/core/debug",
   "moonbitlang/core/hashmap",
 }
@@ -19,9 +19,10 @@ pub fn expr_name(Expr) -> String
 pub fn parse_cypher(String) -> Array[Clause] raise ParseError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ParseError {
   Failure(String, Int32)
-} derive(Eq, @debug.Debug)
+}
 pub fn ParseError::equal(Self, Self) -> Bool
 pub fn ParseError::not_equal(Self, Self) -> Bool
 pub fn ParseError::output(Self, &Logger) -> Unit
@@ -29,6 +30,7 @@ pub fn ParseError::to_repr(Self) -> @debug.Repr
 pub fn ParseError::to_string(Self) -> String
 pub impl Show for ParseError
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror QueryError {
   Type(String)
   Name(String)
@@ -36,7 +38,7 @@ pub(all) suberror QueryError {
   NoReturn
   DepthLimit(Int32)
   Budget(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn QueryError::equal(Self, Self) -> Bool
 pub fn QueryError::not_equal(Self, Self) -> Bool
 pub fn QueryError::output(Self, &Logger) -> Unit
@@ -45,42 +47,47 @@ pub fn QueryError::to_string(Self) -> String
 pub impl Show for QueryError
 
 // Types and methods
+#derive(@debug.Debug)
 pub(all) enum Clause {
   Match(Array[Pattern])
   Where(Expr)
   Return(Array[ReturnItem])
   OrderBy(Array[(String, Bool)])
   Limit(Int32)
-} derive(@debug.Debug)
+}
 pub fn Clause::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
 pub(all) struct EdgePattern {
   variable : String?
   kind : String?
   min : Int32
   max : Int32
-} derive(@debug.Debug)
+}
 pub fn EdgePattern::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Entity {
   Node(Int64)
   Edge(Int64)
-} derive(Eq, @debug.Debug)
+}
 pub fn Entity::equal(Self, Self) -> Bool
 pub fn Entity::not_equal(Self, Self) -> Bool
 pub fn Entity::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ExecuteOptions {
   max_depth : Int32
   max_expansions : Int32
   max_results : Int32
   max_relationships : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn ExecuteOptions::default() -> Self
 pub fn ExecuteOptions::equal(Self, Self) -> Bool
 pub fn ExecuteOptions::not_equal(Self, Self) -> Bool
 pub fn ExecuteOptions::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Expr {
   Var(String)
   Prop(Expr, String)
@@ -99,55 +106,62 @@ pub(all) enum Expr {
   Or(Expr, Expr)
   Not(Expr)
   Function(String, Array[Expr])
-} derive(Eq, @debug.Debug)
+}
 pub fn Expr::equal(Self, Self) -> Bool
 pub fn Expr::not_equal(Self, Self) -> Bool
 pub fn Expr::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
 pub(all) struct NodePattern {
   variable : String
   labels : Array[String]
   props : @hashmap.HashMap[String, @core.Value]
-} derive(@debug.Debug)
+}
 pub fn NodePattern::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
 pub(all) struct Parser {
   tokens : Array[Token]
   mut pos : Int32
-} derive(@debug.Debug)
+}
 pub fn Parser::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
 pub(all) struct Pattern {
   nodes : Array[NodePattern]
   edges : Array[EdgePattern]
-} derive(@debug.Debug)
+}
 pub fn Pattern::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct QueryPlan {
   steps : Array[String]
   estimated_rows : Int32
   index_used : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn QueryPlan::equal(Self, Self) -> Bool
 pub fn QueryPlan::not_equal(Self, Self) -> Bool
 pub fn QueryPlan::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ReturnItem {
   expr : Expr
   as_name : String?
-} derive(Eq, @debug.Debug)
+}
 pub fn ReturnItem::equal(Self, Self) -> Bool
 pub fn ReturnItem::not_equal(Self, Self) -> Bool
 pub fn ReturnItem::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Row {
   columns : Array[String]
   values : Array[@core.Value]
-} derive(Eq, @debug.Debug)
+}
 pub fn Row::equal(Self, Self) -> Bool
 pub fn Row::not_equal(Self, Self) -> Bool
 pub fn Row::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Token {
   Ident(String)
   Integer(Int64)
@@ -175,7 +189,7 @@ pub(all) enum Token {
   Slash
   Pipe
   Eof
-} derive(Eq, @debug.Debug)
+}
 pub fn Token::equal(Self, Self) -> Bool
 pub fn Token::not_equal(Self, Self) -> Bool
 pub fn Token::to_repr(Self) -> @debug.Repr

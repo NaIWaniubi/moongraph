@@ -135,3 +135,19 @@ node test/web_node_check.mjs
 - 主线程串行复验：check 通过；MoonBit 36/36；native/WASM 211,610 字节；Node 33/33；NetworkX/Cypher/WAL 3/3。
 - 最终复核补修：JSON Number 恢复为 Float，只有显式 `int_props` / 列表索引标记的整数字符串才恢复为 Int64；整数型 Float 1.0 往返保持 Float。MoonBit 37/37、Node 33/33、外部对拍 3/3。
 - 原始日志：`evidence/review-fix-gates.log`。
+
+## 2026-12-05 optimization
+
+- Fixed empty aggregate queries to return one row instead of no rows.
+- Counted only matching relationships against path relationship budgets.
+- Sorted connected components deterministically.
+- Hardened storage reads against negative lengths, oversized counts, and deeply nested values.
+- Added regressions for query semantics and malformed WAL payloads.
+- `moon check --deny-warn`: passed; `moon test -j 1`: 41/41 passed.
+- Native/WASM/Node smoke: passed; staged `web/main.wasm` 211,957 bytes.
+- NetworkX/Cypher/WAL cross-check: 3/3 groups passed.
+
+## 2026-12-05 critic remediation
+
+- Counted every inspected relationship against the scan budget, including non-matching edges.
+- Updated the regression to assert a controlled budget error; MoonBit tests remain 41/41.

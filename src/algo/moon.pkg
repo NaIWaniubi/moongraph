@@ -1,5 +1,5 @@
 import {
-  "MoonBitNine/moongraph/src/core" @core,
+  "NaIWaniubi/moongraph/src/core" @core,
   "moonbitlang/core/hashmap",
   "moonbitlang/core/debug",
 }

@@ -1,8 +1,8 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "MoonBitNine/moongraph/src/algo"
+// Generated file, DON'T EDIT IT
+package "NaIWaniubi/moongraph/src/algo"
 
 import {
-  "MoonBitNine/moongraph/src/core",
+  "NaIWaniubi/moongraph/src/core",
   "moonbitlang/core/debug",
   "moonbitlang/core/hashmap",
 }
@@ -21,11 +21,12 @@ pub fn pagerank(@core.Graph, Double, Int32) -> @hashmap.HashMap[Int64, Double]
 pub fn shortest_path(@core.Graph, Int64, Int64) -> Array[Int64]?
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror AlgorithmError {
   DepthLimit(Int32)
   ExpansionLimit(Int32)
   InvalidArguments(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn AlgorithmError::equal(Self, Self) -> Bool
 pub fn AlgorithmError::not_equal(Self, Self) -> Bool
 pub fn AlgorithmError::output(Self, &Logger) -> Unit
