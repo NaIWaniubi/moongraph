@@ -187,6 +187,28 @@ fn command_query(args : Array[String]) -> Unit {
   println(rows_json(rows).stringify(indent=2))
 }
 
+
+fn command_exec(args : Array[String]) -> Unit {
+  let dir = match option(args, "--db") { Some(value) => value; None => fail("--db is required") }
+  let query = match option(args, "--query") { Some(value) => value; None => fail("--query is required") }
+  let graph = load_graph(dir)
+  let clauses = @cypher.parse_cypher(query) catch { error => fail(error.to_string()) }
+  let rows = @cypher.execute(graph, clauses) catch { error => fail(error.to_string()) }
+  if !@fs.path_exists(dir) { @fs.create_dir(dir) catch { _ => fail("cannot create database directory") } }
+  @fs.write_bytes_to_file(dir + "/snapshot.bin", @storage.encode_snapshot(graph)) catch { _ => fail("cannot write snapshot") }
+  @fs.write_bytes_to_file(dir + "/wal.bin", @storage.encode_graph_wal(graph)) catch { _ => fail("cannot write WAL") }
+  let (nodes, edges) = graph.counts()
+  let result = rows_json(rows)
+  let fields = match result {
+    Object(fields) => fields
+    _ => Map([])
+  }
+  fields["nodes"] = @json.to_json(nodes)
+  fields["edges"] = @json.to_json(edges)
+  fields["db"] = Json::string(dir)
+  println(Json::object(fields).stringify(indent=2))
+}
+
 fn command_algo(args : Array[String]) -> Unit {
   let dir = match option(args, "--db") { Some(value) => value; None => fail("--db is required") }
   let name = match option(args, "--name") { Some(value) => value; None => fail("--name is required") }
@@ -273,14 +295,15 @@ fn command_wal(args : Array[String]) -> Unit {
 
 fn main {
   let args = @env.args()
-  if args.length() < 2 { fail("usage: moongraph import|query|algo|bench|wal ..."); return }
+  if args.length() < 2 { fail("usage: moongraph import|query|exec|algo|bench|wal ..."); return }
   match args[1] {
     "import" => command_import(args)
     "query" => command_query(args)
+    "exec" => command_exec(args)
     "algo" => command_algo(args)
     "bench" => command_bench(args)
     "wal" => command_wal(args)
-    "--help" | "-h" => println("moongraph import|query|algo|bench|wal")
+    "--help" | "-h" => println("moongraph import|query|exec|algo|bench|wal")
     _ => fail("unknown command: " + args[1])
   }
 }

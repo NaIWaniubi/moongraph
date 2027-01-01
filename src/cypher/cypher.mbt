@@ -13,6 +13,7 @@ pub(all) struct NodePattern {
 pub(all) struct EdgePattern {
   variable : String?
   kind : String?
+  props : @hashmap.HashMap[String, @core.Value]
   min : Int
   max : Int
 } derive(Debug)
@@ -47,12 +48,27 @@ pub(all) struct ReturnItem {
   as_name : String?
 } derive(Eq, Debug)
 
+pub(all) struct SetItem {
+  variable : String
+  prop : String
+  value : Expr
+} derive(Eq, Debug)
+
+pub(all) struct DeleteItem {
+  variable : String
+  detach : Bool
+} derive(Eq, Debug)
+
 pub(all) enum Clause {
   Match(Array[Pattern])
   Where(Expr)
   Return(Array[ReturnItem])
   OrderBy(Array[(String, Bool)])
   Limit(Int)
+  Create(Array[Pattern])
+  Merge(Pattern)
+  Set(Array[SetItem])
+  Delete(Array[DeleteItem])
 } derive(Debug)
 
 pub(all) struct Row {
@@ -143,6 +159,7 @@ pub(all) enum Token {
 pub(all) struct Parser {
   tokens : Array[Token]
   mut pos : Int
+  mut anon : Int
 } derive(Debug)
 
 fn Parser::peek(self : Parser) -> Token {
@@ -294,13 +311,15 @@ fn is_integer(token : Token) -> Bool {
 
 fn Parser::node_pattern(self : Parser) -> NodePattern raise ParseError {
   self.expect(LParen, "expected (")
-  let mut variable = "n"
+  let mut variable = ""
   if is_ident(self.peek()) {
-    if !self.keyword("") {
-      let saved = self.pos
-      let name = self.ident()
-      if self.peek() == Colon || self.peek() == LBrace || self.peek() == RParen { variable = name } else { self.pos = saved }
-    }
+    let saved = self.pos
+    let name = self.ident()
+    if self.peek() == Colon || self.peek() == LBrace || self.peek() == RParen { variable = name } else { self.pos = saved }
+  }
+  if variable == "" {
+    self.anon += 1
+    variable = "__anon_" + self.anon.to_string()
   }
   let labels : Array[String] = []
   while self.accept(Colon) { labels.push(self.ident()) }
@@ -324,6 +343,7 @@ fn Parser::edge_pattern(self : Parser) -> EdgePattern raise ParseError {
   let mut kind : String? = None
   let mut minimum = 1
   let mut maximum = 1
+  let props : @hashmap.HashMap[String, @core.Value] = @hashmap.HashMap([])
   if self.accept(LBracket) {
     if is_ident(self.peek()) {
       let saved = self.pos
@@ -331,6 +351,15 @@ fn Parser::edge_pattern(self : Parser) -> EdgePattern raise ParseError {
       if self.peek() == Colon || self.peek() == Star || self.peek() == RBracket { variable = Some(name) } else { self.pos = saved }
     }
     if self.accept(Colon) { kind = Some(self.ident()) }
+    if self.accept(LBrace) {
+      while self.peek() != RBrace && self.peek() != Eof {
+        let key = self.ident()
+        self.expect(Colon, "expected : in property map")
+        props.set(key, self.literal())
+        if !self.accept(Comma) { break }
+      }
+      self.expect(RBrace, "expected }")
+    }
     if self.accept(Star) {
       minimum = 1
       maximum = minimum.max(1)
@@ -349,7 +378,7 @@ fn Parser::edge_pattern(self : Parser) -> EdgePattern raise ParseError {
     self.expect(RBracket, "expected ]")
   }
   self.expect(Arrow, "expected ->")
-  EdgePattern::{ variable, kind, min: minimum.max(1), max: maximum.max(minimum) }
+  EdgePattern::{ variable, kind, props, min: minimum.max(1), max: maximum.max(minimum) }
 }
 
 fn Parser::pattern(self : Parser) -> Pattern raise ParseError {
@@ -471,8 +500,22 @@ fn Parser::return_item(self : Parser) -> ReturnItem raise ParseError {
   ReturnItem::{ expr, as_name }
 }
 
+fn Parser::set_item(self : Parser) -> SetItem raise ParseError {
+  let variable = self.ident()
+  self.expect(Dot, "expected . in SET")
+  let prop = self.ident()
+  self.expect(Eq, "expected = in SET")
+  let value = self.parse_expr()
+  SetItem::{ variable, prop, value }
+}
+
+fn Parser::delete_item(self : Parser, detach : Bool) -> DeleteItem raise ParseError {
+  let variable = self.ident()
+  DeleteItem::{ variable, detach }
+}
+
 pub fn parse_cypher(input : String) -> Array[Clause] raise ParseError {
-  let parser = Parser::{ tokens: tokenize(input), pos: 0 }
+  let parser = Parser::{ tokens: tokenize(input), pos: 0, anon: 0 }
   let clauses : Array[Clause] = []
   while parser.peek() != Eof {
     if parser.accept_keyword("MATCH") {
@@ -495,6 +538,25 @@ pub fn parse_cypher(input : String) -> Array[Clause] raise ParseError {
         if !parser.accept(Comma) { break }
       }
       clauses.push(OrderBy(ordering))
+    } else if parser.accept_keyword("CREATE") {
+      let patterns = [parser.pattern()]
+      while parser.accept(Comma) { patterns.push(parser.pattern()) }
+      clauses.push(Create(patterns))
+    } else if parser.accept_keyword("MERGE") {
+      clauses.push(Merge(parser.pattern()))
+    } else if parser.accept_keyword("SET") {
+      let assignments = [parser.set_item()]
+      while parser.accept(Comma) { assignments.push(parser.set_item()) }
+      clauses.push(Set(assignments))
+    } else if parser.accept_keyword("DETACH") {
+      parser.expect_keyword("DELETE")
+      let targets = [parser.delete_item(true)]
+      while parser.accept(Comma) { targets.push(parser.delete_item(true)) }
+      clauses.push(Delete(targets))
+    } else if parser.accept_keyword("DELETE") {
+      let targets = [parser.delete_item(false)]
+      while parser.accept(Comma) { targets.push(parser.delete_item(false)) }
+      clauses.push(Delete(targets))
     } else if parser.accept_keyword("LIMIT") {
       match parser.take() {
         Integer(value) => clauses.push(Limit(value.to_int().max(0)))
@@ -528,6 +590,10 @@ pub extend EdgePattern with @debug.Debug::{to_repr}
 pub extend Pattern with @debug.Debug::{to_repr}
 pub extend Expr with Eq::{equal, not_equal}
 pub extend Expr with @debug.Debug::{to_repr}
+pub extend SetItem with Eq::{equal, not_equal}
+pub extend SetItem with @debug.Debug::{to_repr}
+pub extend DeleteItem with Eq::{equal, not_equal}
+pub extend DeleteItem with @debug.Debug::{to_repr}
 pub extend ReturnItem with Eq::{equal, not_equal}
 pub extend ReturnItem with @debug.Debug::{to_repr}
 pub extend Clause with @debug.Debug::{to_repr}

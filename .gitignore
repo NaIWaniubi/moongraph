@@ -5,3 +5,5 @@ _build/
 !web/main.wasm
 .DS_Store
 submission/evidence/clean-clone.path
+
+__pycache__/

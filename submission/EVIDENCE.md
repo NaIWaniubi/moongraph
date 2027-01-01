@@ -1,5 +1,24 @@
 # MoonGraph evidence
 
+## 0.3.0 迭代升级（2027-01-01）
+
+Toolchain: MoonBit 0.1.20261218 (6ec65ea 2026-12-18), Windows, wasm target（本地无可用 C 编译器；native 由 CI 双平台验证）。
+
+| Gate | Command | Result |
+|---|---|---|
+| Check | `moon check` | passed (28 upstream deprecation warnings, 0 errors) |
+| Tests (wasm target) | `moon test --target wasm -j 1` | **55/55 passed**（新增 `src/cypher/write_test.mbt` 9 条 + `src/storage/storage_upgrade_test.mbt` 5 条） |
+| WASM build | `bash web/build.sh` | passed, 203,458 bytes，NOTICE 已内嵌，`scripts/check_notice.py` 通过 |
+| WASM smoke | `node test/web_node_check.mjs` | 16/16 + 5/5 passed |
+| v2 WASM 核心契约 | `node test/web_v2_node_check.mjs` | **17/17 passed**（新增 mutate 写入往返断言） |
+
+升级内容：
+- 写入 Cypher：`Clause::Create/Merge/Set/Delete`，`SetItem`/`DeleteItem`；`EdgePattern` 新增 `props` 并在 MATCH/CREATE 中生效；匿名节点使用唯一 `__anon_N` 变量名。
+- 执行器：`create_pattern`、`merge_pattern`、`apply_set_item`、`apply_delete_item`；写查询允许无 RETURN；`explain` 输出 CREATE/MERGE/SET_PROPERTIES/DELETE 步骤。
+- 核心：`Graph::set_node_prop`、`set_edge_prop`、`remove_node`、`remove_edge`、`has_edges`（维护 label/kind/property 索引与邻接表）。
+- 存储：`WalEntry` 新增 `SetNodeProp(3)` / `SetEdgeProp(4)` / `DeleteNode(5)` / `DeleteEdge(6)`；`apply_wal_entry`、`encode_graph_wal` 公开；`recover_wal` 顺序重放新条目。
+- CLI `exec` 与 WASM `mutate` 协议。
+
 Date: 2026-11-29. Toolchain: MoonBit 0.1.20261023 (3778465), Windows 10.0.22631 x64, Node 24.22.1, NetworkX 3.4.2.
 
 | Gate | Command | Result |

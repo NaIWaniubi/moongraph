@@ -54,13 +54,27 @@ pub(all) enum Clause {
   Return(Array[ReturnItem])
   OrderBy(Array[(String, Bool)])
   Limit(Int32)
+  Create(Array[Pattern])
+  Merge(Pattern)
+  Set(Array[SetItem])
+  Delete(Array[DeleteItem])
 }
 pub fn Clause::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DeleteItem {
+  variable : String
+  detach : Bool
+}
+pub fn DeleteItem::equal(Self, Self) -> Bool
+pub fn DeleteItem::not_equal(Self, Self) -> Bool
+pub fn DeleteItem::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
 pub(all) struct EdgePattern {
   variable : String?
   kind : String?
+  props : @hashmap.HashMap[String, @core.Value]
   min : Int32
   max : Int32
 }
@@ -123,6 +137,7 @@ pub fn NodePattern::to_repr(Self) -> @debug.Repr
 pub(all) struct Parser {
   tokens : Array[Token]
   mut pos : Int32
+  mut anon : Int32
 }
 pub fn Parser::to_repr(Self) -> @debug.Repr
 
@@ -160,6 +175,16 @@ pub(all) struct Row {
 pub fn Row::equal(Self, Self) -> Bool
 pub fn Row::not_equal(Self, Self) -> Bool
 pub fn Row::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SetItem {
+  variable : String
+  prop : String
+  value : Expr
+}
+pub fn SetItem::equal(Self, Self) -> Bool
+pub fn SetItem::not_equal(Self, Self) -> Bool
+pub fn SetItem::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Token {

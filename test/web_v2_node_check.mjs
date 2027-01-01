@@ -226,5 +226,20 @@ await test("错误 Cypher 与错误图 JSON 返回结构化错误", () => {
   assert(Array.isArray(badGraph.errors) && badGraph.errors.length > 0, "图 JSON 错误缺失");
 });
 
+await test("v2 mutate 执行写入 Cypher 并返回更新后的图", () => {
+  const graph = run(["moongraph-web-v2", "graph"]);
+  const result = run([
+    "moongraph-web-v2",
+    "mutate",
+    JSON.stringify(graph),
+    "MATCH (u:User {name: 'Alice'}) CREATE (u)-[:FOLLOWS {since: 2026}]->(v:User {name: 'Dana'}) RETURN v.name AS name",
+  ]);
+  equal(result.command, "mutate", "mutate 命令名");
+  equal(result.rows, [["Dana"]], "mutate 返回行");
+  equal(result.counts, { nodes: 5, edges: 4 }, "mutate 后的图计数");
+  const created = result.nodes.find((node) => node.name === "Dana");
+  assert(created && created.labels.includes("User"), "新节点未出现在更新后的图中");
+});
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed > 0) process.exitCode = 1;

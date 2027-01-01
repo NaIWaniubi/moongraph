@@ -156,3 +156,23 @@ Web v2 中所有 ID 和 Int64 属性值均为十进制字符串；`int_props` / 
 `algo` 的 `NAME` 支持 `pagerank`、`bfs`、`dfs`、`shortest`、`components`；`ARGS_JSON` 分别为 `{"iterations":30,"damping":0.85}`、`{"start":1}`、`{"start":1}`、`{"start":1,"goal":4}`、`{}`。返回 `name`、真实 `result`、`elapsed_us` 与 `highlight`。
 
 浏览器只负责 File API、SVG 渲染和交互；CSV 图语义、Cypher 解析/计划/执行与算法均在 MoonBit WASM 核心完成。
+
+
+## v0.3.0 新增接口
+
+核心（`@core`）：
+- `Graph::set_node_prop(Int64, String, Value)` / `Graph::set_edge_prop(Int64, String, Value)`
+- `Graph::remove_node(Int64)` / `Graph::remove_edge(Int64)` / `Graph::has_edges(Int64)`
+
+Cypher（`@cypher`）：
+- `Clause::Create(Array[Pattern])` / `Clause::Merge(Pattern)` / `Clause::Set(Array[SetItem])` / `Clause::Delete(Array[DeleteItem])`
+- `SetItem { variable, prop, value : Expr }`、`DeleteItem { variable, detach : Bool }`
+- `EdgePattern` 新增 `props : @hashmap.HashMap[String, @core.Value]`
+
+存储（`@storage`）：
+- `WalEntry::SetNodeProp(Int64, String, Value)` / `WalEntry::SetEdgeProp(Int64, String, Value)` / `WalEntry::DeleteNode(Int64)` / `WalEntry::DeleteEdge(Int64)`
+- `apply_wal_entry(@core.Graph, WalEntry)` / `encode_graph_wal(@core.Graph) -> Bytes`
+
+CLI/WASM：
+- `moongraph exec --db DIR --query CYPHER`
+- `["moongraph-web-v2", "mutate", GRAPH_JSON, CYPHER]`

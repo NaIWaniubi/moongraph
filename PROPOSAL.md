@@ -22,7 +22,7 @@ MoonBit 生态缺少可嵌入、可编 WASM 的属性图引擎。现有图数据
 
 ## 验证
 
-- 41/41 MoonBit 测试通过。
+- 55/55 MoonBit 测试通过（新增写入 Cypher 9 条与 WAL 重放 5 条）。
 - NetworkX 对拍 BFS/DFS/最短路/连通分量/PageRank 全部通过。
 - Cypher 黄金查询覆盖过滤、排序、聚合与索引计划。
 - 100 组随机 Cypher 无 panic；WAL 截断与校验测试通过。
@@ -33,6 +33,13 @@ MoonBit 生态缺少可嵌入、可编 WASM 的属性图引擎。现有图数据
 
 `import` 读取 CSV，`query` 执行 Cypher，`algo` 运行图算法，`wal` 检查恢复；WASM 页面绘制示例图并实时显示查询 JSON。
 
+## 0.3.0 迭代升级
+
+- 可写 Cypher：`CREATE`、`MERGE`、`SET`、`DELETE`、`DETACH DELETE`，边属性模式 `-[r:KIND {prop: value}]->` 同时用于 MATCH 与 CREATE。
+- WAL：新增 `SetNodeProp` / `SetEdgeProp` / `DeleteNode` / `DeleteEdge` 条目并顺序重放；`apply_wal_entry`、`encode_graph_wal` 公开。
+- CLI `exec` 执行写入并持久化 snapshot + 压缩 WAL；WASM `mutate` 协议返回更新后的图与行结果。
+- 核心新增 `set_node_prop` / `set_edge_prop` / `remove_node` / `remove_edge` / `has_edges`。
+
 ## 边界
 
-v1 不支持完整 Neo4j、写事务、并发 WAL、OPTIONAL/UNION/WITH 或任意表达式排序。当前环境无 Neo4j，使用黄金结果和 NetworkX 作为独立验证，不冒充全量兼容。
+支持单查询顺序写入，不支持多语句事务/回滚、并发写、完整 Neo4j、OPTIONAL/UNION/WITH 或任意表达式排序；MERGE 仅单节点模式。当前环境无 Neo4j，使用黄金结果和 NetworkX 作为独立验证，不冒充全量兼容。

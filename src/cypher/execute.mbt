@@ -233,7 +233,15 @@ fn node_candidates(
 
 fn edge_matches(graph : @core.Graph, id : Int64, from : Int64, pattern : EdgePattern) -> Bool {
   let edge = graph.edge(id) catch { _ => return false }
-  edge.from == from && (match pattern.kind { Some(kind) => edge.kind == kind; None => true })
+  if edge.from != from { return false }
+  match pattern.kind {
+    Some(kind) => if edge.kind != kind { return false }
+    None => ()
+  }
+  for entry in pattern.props {
+    if edge.props.get(entry.0) != Some(entry.1) { return false }
+  }
+  true
 }
 
 fn walk_paths(
@@ -517,6 +525,89 @@ fn binding_matches(
   truth(value) catch { _ => false }
 }
 
+
+fn create_pattern(graph : @core.Graph, pattern : Pattern, binding : @hashmap.HashMap[String, Entity]) -> Unit raise QueryError {
+  let ids : Array[Int64] = []
+  for node_pattern in pattern.nodes {
+    let id = match binding.get(node_pattern.variable) {
+      Some(Node(id)) => {
+        let _ = graph.node(id) catch { _ => raise QueryError::Name(node_pattern.variable) }
+        id
+      }
+      Some(Edge(_)) => raise QueryError::Type("variable is bound to an edge: " + node_pattern.variable)
+      None => {
+        let id = graph.add_node(node_pattern.labels.copy(), node_pattern.props.copy())
+        binding.set(node_pattern.variable, Node(id))
+        id
+      }
+    }
+    ids.push(id)
+  }
+  for i in 0..<pattern.edges.length() {
+    let edge_pattern = pattern.edges[i]
+    let from = ids[i]
+    let to = ids[i + 1]
+    let kind = match edge_pattern.kind { Some(kind) => kind; None => "" }
+    let edge_id = graph.add_edge(from, to, kind, edge_pattern.props.copy()) catch { error =>
+      raise QueryError::Type(error.to_string())
+    }
+    match edge_pattern.variable {
+      Some(name) => binding.set(name, Edge(edge_id))
+      None => ()
+    }
+  }
+}
+
+fn find_matching_node(graph : @core.Graph, pattern : NodePattern) -> Int64? {
+  for entry in graph.nodes {
+    if node_matches(graph, entry.0, pattern) { return Some(entry.0) }
+  }
+  None
+}
+
+fn merge_pattern(graph : @core.Graph, pattern : Pattern, binding : @hashmap.HashMap[String, Entity]) -> Unit raise QueryError {
+  if pattern.nodes.length() != 1 || pattern.edges.length() != 0 {
+    raise QueryError::Type("MERGE supports a single node pattern")
+  }
+  let node_pattern = pattern.nodes[0]
+  if binding.get(node_pattern.variable) is Some(_) { return }
+  match find_matching_node(graph, node_pattern) {
+    Some(id) => binding.set(node_pattern.variable, Node(id))
+    None => {
+      let id = graph.add_node(node_pattern.labels.copy(), node_pattern.props.copy())
+      binding.set(node_pattern.variable, Node(id))
+    }
+  }
+}
+
+fn apply_set_item(graph : @core.Graph, binding : @hashmap.HashMap[String, Entity], item : SetItem) -> Unit raise QueryError {
+  let entity = match binding.get(item.variable) {
+    Some(entity) => entity
+    None => raise QueryError::Name(item.variable)
+  }
+  let value = eval_expr(graph, binding, item.value)
+  match entity {
+    Node(id) => graph.set_node_prop(id, item.prop, value) catch { error => raise QueryError::Name(error.to_string()) }
+    Edge(id) => graph.set_edge_prop(id, item.prop, value) catch { error => raise QueryError::Name(error.to_string()) }
+  }
+}
+
+fn apply_delete_item(graph : @core.Graph, binding : @hashmap.HashMap[String, Entity], item : DeleteItem) -> Unit raise QueryError {
+  let entity = match binding.get(item.variable) {
+    Some(entity) => entity
+    None => raise QueryError::Name(item.variable)
+  }
+  match entity {
+    Node(id) => {
+      if !item.detach && graph.has_edges(id) {
+        raise QueryError::Type("node " + id.to_string() + " still has relationships; use DETACH DELETE")
+      }
+      graph.remove_node(id) catch { error => raise QueryError::Name(error.to_string()) }
+    }
+    Edge(id) => graph.remove_edge(id) catch { error => raise QueryError::Name(error.to_string()) }
+  }
+}
+
 pub fn execute(graph : @core.Graph, clauses : Array[Clause]) -> Array[Row] raise QueryError {
   execute_with_options(graph, clauses, ExecuteOptions::default())
 }
@@ -545,7 +636,16 @@ pub fn execute_with_options(
       _ => ()
     }
   }
-  let items = match return_items { Some(items) => items; None => raise QueryError::NoReturn }
+  let has_write = clauses.any(fn(clause) {
+    match clause {
+      Create(_) | Merge(_) | Set(_) | Delete(_) => true
+      _ => false
+    }
+  })
+  let items = match return_items {
+    Some(items) => items
+    None => if has_write { [] } else { raise QueryError::NoReturn }
+  }
   let early_limit = if needs_full_scan { None } else { limit }
   let match_limit = if clauses.any(fn(clause) { match clause { Where(_) => true; _ => false } }) {
     None
@@ -571,8 +671,37 @@ pub fn execute_with_options(
           None => ()
         }
       }
+      Create(patterns) => {
+        for binding in bindings {
+          for pattern in patterns {
+            create_pattern(graph, pattern, binding)
+          }
+        }
+      }
+      Merge(pattern) => {
+        for binding in bindings {
+          merge_pattern(graph, pattern, binding)
+        }
+      }
+      Set(assignments) => {
+        for binding in bindings {
+          for item in assignments {
+            apply_set_item(graph, binding, item)
+          }
+        }
+      }
+      Delete(targets) => {
+        for binding in bindings {
+          for item in targets {
+            apply_delete_item(graph, binding, item)
+          }
+        }
+      }
       _ => ()
     }
+  }
+  if items.length() == 0 {
+    return []
   }
   let rows = project_rows(graph, bindings, items)
   let sorted = if ordering.length() > 0 { sort_rows(rows, ordering) } else { rows }
@@ -586,6 +715,7 @@ pub fn explain(graph : @core.Graph, clauses : Array[Clause]) -> QueryPlan {
   let mut index_used = false
   let mut estimated_rows = graph.nodes.length()
   let mut label = ""
+  let steps : Array[String] = []
   for clause in clauses {
     match clause {
       Match(patterns) => {
@@ -602,18 +732,19 @@ pub fn explain(graph : @core.Graph, clauses : Array[Clause]) -> QueryPlan {
             }
           }
         }
+        steps.push(if index_used { "INDEX_SEEK " + label } else { "ALL_NODES_SCAN" })
+        steps.push("EXPAND_OUTGOING")
       }
-      _ => ()
+      Where(_) => steps.push("FILTER_WHERE")
+      Return(_) => steps.push("PROJECT_RETURN")
+      OrderBy(_) => steps.push("ORDER_BY")
+      Limit(_) => steps.push("LIMIT")
+      Create(_) => steps.push("CREATE")
+      Merge(_) => steps.push("MERGE")
+      Set(_) => steps.push("SET_PROPERTIES")
+      Delete(_) => steps.push("DELETE")
     }
   }
-  let steps = [
-    if index_used { "INDEX_SEEK " + label } else { "ALL_NODES_SCAN" },
-    "EXPAND_OUTGOING",
-    "FILTER_WHERE",
-    "PROJECT_RETURN",
-    "ORDER_BY",
-    "LIMIT",
-  ]
   QueryPlan::{ steps, estimated_rows, index_used }
 }
 

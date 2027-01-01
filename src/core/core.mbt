@@ -256,6 +256,82 @@ pub fn Graph::counts(self : Graph) -> (Int, Int) {
   (self.nodes.length(), self.edges.length())
 }
 
+
+fn remove_id(ids : Array[Int64], target : Int64) -> Array[Int64] {
+  ids.filter(fn(id) { id != target })
+}
+
+pub fn Graph::set_node_prop(self : Graph, id : Int64, key : String, value : Value) -> Unit raise GraphError {
+  let node = self.node(id)
+  node.props.set(key, value)
+  for label in node.labels {
+    let index_key = property_key(label, key, value)
+    let ids = match self.property_index.get(index_key) {
+      Some(ids) => ids
+      None => { let ids : Array[Int64] = []; ids }
+    }
+    if !ids.contains(id) { ids.push(id) }
+    self.property_index.set(index_key, ids)
+  }
+}
+
+pub fn Graph::set_edge_prop(self : Graph, id : Int64, key : String, value : Value) -> Unit raise GraphError {
+  let edge = self.edge(id)
+  edge.props.set(key, value)
+}
+
+pub fn Graph::has_edges(self : Graph, id : Int64) -> Bool {
+  self.out_edges(id).length() > 0 || self.in_edges(id).length() > 0
+}
+
+pub fn Graph::remove_edge(self : Graph, id : Int64) -> Unit raise GraphError {
+  let edge = self.edge(id)
+  self.edges.remove(id)
+  self.edge_order = remove_id(self.edge_order, id)
+  match self.outgoing.get(edge.from) {
+    Some(ids) => self.outgoing.set(edge.from, remove_id(ids, id))
+    None => ()
+  }
+  match self.incoming.get(edge.to) {
+    Some(ids) => self.incoming.set(edge.to, remove_id(ids, id))
+    None => ()
+  }
+  match self.kind_index.get(edge.kind) {
+    Some(ids) => self.kind_index.set(edge.kind, remove_id(ids, id))
+    None => ()
+  }
+}
+
+pub fn Graph::remove_node(self : Graph, id : Int64) -> Unit raise GraphError {
+  let node = self.node(id)
+  let incident : Array[Int64] = []
+  for edge_id in self.out_edges(id) { incident.push(edge_id) }
+  for edge_id in self.in_edges(id) {
+    if !incident.contains(edge_id) { incident.push(edge_id) }
+  }
+  for edge_id in incident {
+    if self.edges.contains(edge_id) {
+      self.remove_edge(edge_id) catch { _ => () }
+    }
+  }
+  self.nodes.remove(id)
+  self.outgoing.remove(id)
+  self.incoming.remove(id)
+  for label in node.labels {
+    match self.label_index.get(label) {
+      Some(ids) => self.label_index.set(label, remove_id(ids, id))
+      None => ()
+    }
+    for entry in node.props {
+      let index_key = property_key(label, entry.0, entry.1)
+      match self.property_index.get(index_key) {
+        Some(ids) => self.property_index.set(index_key, remove_id(ids, id))
+        None => ()
+      }
+    }
+  }
+}
+
 pub extend Value with Eq::{equal, not_equal}
 pub extend Value with @debug.Debug::{to_repr}
 pub extend Node with Eq::{equal, not_equal}

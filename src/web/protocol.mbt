@@ -263,6 +263,37 @@ fn highlight_json(node_ids : Array[Int64], edge_ids : Array[Int64]) -> Json {
   Json::object(fields)
 }
 
+
+/// Execute a read/write Cypher query on a graph and return rows plus the
+/// mutated graph snapshot so the browser workbench can refresh in one roundtrip.
+pub fn mutate_report_json(graph : @core.Graph, query : String) -> String {
+  let started = @bench.monotonic_clock_start()
+  let clauses = @cypher.parse_cypher(query) catch { error => return error_json(error.to_string()).stringify() }
+  let plan = @cypher.explain(graph, clauses)
+  let rows = @cypher.execute(graph, clauses) catch { error => return error_json(error.to_string()).stringify() }
+  let elapsed_us = @bench.monotonic_clock_end(started)
+  let columns = if rows.length() > 0 { rows[0].columns } else { clause_columns(clauses) }
+  let (node_count, edge_count) = graph.counts()
+  let counts : Map[String, Json] = Map([])
+  counts["nodes"] = @json.to_json(node_count)
+  counts["edges"] = @json.to_json(edge_count)
+  let plan_fields : Map[String, Json] = Map([])
+  plan_fields["steps"] = Json::array(plan.steps.map(Json::string))
+  plan_fields["estimated_rows"] = @json.to_json(plan.estimated_rows)
+  plan_fields["index_used"] = @json.to_json(plan.index_used)
+  let fields : Map[String, Json] = Map([])
+  fields["protocol"] = Json::string("moongraph-web-v2")
+  fields["command"] = Json::string("mutate")
+  fields["columns"] = Json::array(columns.map(Json::string))
+  fields["rows"] = Json::array(rows.map(fn(row) { Json::array(row.values.map(value_json)) }))
+  fields["plan"] = Json::object(plan_fields)
+  fields["elapsed_us"] = @json.to_json(elapsed_us)
+  fields["nodes"] = Json::array(sorted_nodes(graph).map(fn(node) { node_json(node, true) }))
+  fields["edges"] = Json::array(sorted_edges(graph).map(fn(edge) { edge_json(edge, true) }))
+  fields["counts"] = Json::object(counts)
+  Json::object(fields).stringify(indent=2)
+}
+
 pub fn query_report_json(graph : @core.Graph, query : String) -> String {
   let started = @bench.monotonic_clock_start()
   let clauses = @cypher.parse_cypher(query) catch { error => return error_json(error.to_string()).stringify() }
@@ -485,6 +516,18 @@ fn run_v2(args : Array[String]) -> Unit {
         println(query_report_json(imported.graph, args[3]))
       } else {
         println(error_json("query requires graph JSON and Cypher").stringify())
+      }
+    }
+    "mutate" => {
+      if args.length() >= 4 {
+        let imported = @importer.import_graph_json(args[2])
+        if imported.errors.length() > 0 {
+          println(error_json("invalid graph: " + imported.errors.join("; ")).stringify())
+          return
+        }
+        println(mutate_report_json(imported.graph, args[3]))
+      } else {
+        println(error_json("mutate requires graph JSON and Cypher").stringify())
       }
     }
     "algo" => {

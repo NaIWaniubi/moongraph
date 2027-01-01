@@ -15,6 +15,10 @@ pub impl Show for StorageError with fn output(self : StorageError, logger : &Log
 pub(all) enum WalEntry {
   AddNode(Int64, Array[String], @hashmap.HashMap[String, @core.Value])
   AddEdge(Int64, Int64, Int64, String, @hashmap.HashMap[String, @core.Value])
+  SetNodeProp(Int64, String, @core.Value)
+  SetEdgeProp(Int64, String, @core.Value)
+  DeleteNode(Int64)
+  DeleteEdge(Int64)
 } derive(Debug)
 
 pub(all) enum WalStop {
@@ -249,6 +253,26 @@ fn write_entry(out : Array[Byte], entry : WalEntry) -> Unit {
       write_string(out, kind)
       write_props(out, props)
     }
+    SetNodeProp(id, key, value) => {
+      out.push(3)
+      push_u64(out, id.reinterpret_as_uint64())
+      write_string(out, key)
+      write_value(out, value)
+    }
+    SetEdgeProp(id, key, value) => {
+      out.push(4)
+      push_u64(out, id.reinterpret_as_uint64())
+      write_string(out, key)
+      write_value(out, value)
+    }
+    DeleteNode(id) => {
+      out.push(5)
+      push_u64(out, id.reinterpret_as_uint64())
+    }
+    DeleteEdge(id) => {
+      out.push(6)
+      push_u64(out, id.reinterpret_as_uint64())
+    }
   }
 }
 
@@ -269,6 +293,20 @@ fn read_entry(reader : Reader) -> WalEntry raise StorageError {
       let props = reader.props()
       AddEdge(id, from, to, kind, props)
     }
+    3 => {
+      let id = reader.u64().reinterpret_as_int64()
+      let key = reader.string()
+      let value = reader.value()
+      SetNodeProp(id, key, value)
+    }
+    4 => {
+      let id = reader.u64().reinterpret_as_int64()
+      let key = reader.string()
+      let value = reader.value()
+      SetEdgeProp(id, key, value)
+    }
+    5 => DeleteNode(reader.u64().reinterpret_as_int64())
+    6 => DeleteEdge(reader.u64().reinterpret_as_int64())
     _ => raise StorageError::Invalid
   }
 }
@@ -288,7 +326,36 @@ fn apply_entry(graph : @core.Graph, entry : WalEntry) -> Unit raise StorageError
   match entry {
     AddNode(id, labels, props) => graph.add_node_with_id(id, labels, props)
     AddEdge(id, from, to, kind, props) => graph.add_edge_with_id(id, from, to, kind, props) catch { _ => raise StorageError::Invalid }
+    SetNodeProp(id, key, value) => graph.set_node_prop(id, key, value) catch { _ => raise StorageError::Invalid }
+    SetEdgeProp(id, key, value) => graph.set_edge_prop(id, key, value) catch { _ => raise StorageError::Invalid }
+    DeleteNode(id) => graph.remove_node(id) catch { _ => raise StorageError::Invalid }
+    DeleteEdge(id) => graph.remove_edge(id) catch { _ => raise StorageError::Invalid }
   }
+}
+
+/// Apply one WAL entry to an existing graph (used by tests and replays).
+pub fn apply_wal_entry(graph : @core.Graph, entry : WalEntry) -> Unit raise StorageError {
+  apply_entry(graph, entry)
+}
+
+/// Encode the whole graph as a compact WAL (AddNode entries in id order,
+/// then AddEdge entries in edge order) so a fresh recovery reproduces it.
+pub fn encode_graph_wal(graph : @core.Graph) -> Bytes {
+  let out : Array[Byte] = []
+  let node_ids : Array[Int64] = []
+  for entry in graph.nodes { node_ids.push(entry.0) }
+  node_ids.sort_by(fn(a, b) { if a < b { -1 } else if a > b { 1 } else { 0 } })
+  for id in node_ids {
+    let node = graph.node(id) catch { _ => continue }
+    let frame = encode_wal_entry(AddNode(node.id, node.labels, node.props))
+    for byte in frame.iter() { out.push(byte) }
+  }
+  for id in graph.edge_order {
+    let edge = graph.edge(id) catch { _ => continue }
+    let frame = encode_wal_entry(AddEdge(edge.id, edge.from, edge.to, edge.kind, edge.props))
+    for byte in frame.iter() { out.push(byte) }
+  }
+  Bytes::from_array(out[:])
 }
 
 pub fn recover_wal(data : Bytes) -> WalRecovery {

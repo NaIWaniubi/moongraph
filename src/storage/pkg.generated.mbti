@@ -8,9 +8,13 @@ import {
 }
 
 // Values
+pub fn apply_wal_entry(@core.Graph, WalEntry) -> Unit raise StorageError
+
 pub fn crc32(Bytes) -> UInt32
 
 pub fn decode_snapshot(Bytes) -> @core.Graph raise StorageError
+
+pub fn encode_graph_wal(@core.Graph) -> Bytes
 
 pub fn encode_snapshot(@core.Graph) -> Bytes
 
@@ -42,6 +46,10 @@ pub(all) struct Reader {
 pub(all) enum WalEntry {
   AddNode(Int64, Array[String], @hashmap.HashMap[String, @core.Value])
   AddEdge(Int64, Int64, Int64, String, @hashmap.HashMap[String, @core.Value])
+  SetNodeProp(Int64, String, @core.Value)
+  SetEdgeProp(Int64, String, @core.Value)
+  DeleteNode(Int64)
+  DeleteEdge(Int64)
 }
 pub fn WalEntry::to_repr(Self) -> @debug.Repr
 

@@ -11,6 +11,8 @@ pub fn algo_report_json(@core.Graph, String, String) -> String
 
 pub fn graph_report_json(@core.Graph, Array[String], String) -> @json.Json
 
+pub fn mutate_report_json(@core.Graph, String) -> String
+
 pub fn query_report_json(@core.Graph, String) -> String
 
 pub fn value_json(@core.Value) -> @json.Json
