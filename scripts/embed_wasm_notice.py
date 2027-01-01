@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 """Embed the MoonGraph third-party NOTICE into a WebAssembly artifact.
 
 The MoonBit compiler emits standard WASM sections and ignores custom sections
