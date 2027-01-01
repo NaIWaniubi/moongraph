@@ -35,7 +35,7 @@ jobs:
         run: python -I scripts/check_notice.py
       - run: node test/web_node_check.mjs
       - name: Install cross-check dependencies
-        run: python -m pip install --disable-pip-version-check networkx==3.4.2
+        run: python -m pip install --disable-pip-version-check networkx==3.4.2 numpy
       - run: python scripts/crosscheck.py
       - uses: actions/upload-artifact@v4
         with:
